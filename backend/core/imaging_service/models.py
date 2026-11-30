@@ -1,0 +1,154 @@
+import hashlib
+import json
+import uuid
+
+from django.conf import settings
+from django.db import models, transaction
+from django.utils import timezone
+
+
+class Analysis(models.Model):
+    STATUS_CHOICES = [
+        ('complete', 'Complete'),
+        ('quality_failed', 'Quality failed'),
+        ('needs_review', 'Needs review'),
+        ('indeterminate', 'Indeterminate'),
+        ('finalized', 'Finalized'),
+        ('unavailable', 'Unavailable'),
+        ('error', 'Error'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='analyses')
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    image_sha256 = models.CharField(max_length=64)
+    image_metadata = models.JSONField(default=dict)
+    model_name = models.CharField(max_length=255, blank=True)
+    model_version = models.CharField(max_length=255, blank=True)
+    assistance_context = models.JSONField(default=dict)
+    quality_result = models.JSONField(default=dict)
+    model_output = models.JSONField(default=dict)
+    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default='unavailable')
+    status_reason = models.CharField(max_length=255, blank=True)
+    is_demo = models.BooleanField(default=False)
+    human_review_status = models.CharField(max_length=32, default='unreviewed')
+    final_decision = models.JSONField(null=True, blank=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        indexes = [
+            models.Index(fields=('user', '-created_at')),
+            models.Index(fields=('image_sha256',)),
+        ]
+
+
+class EvaluationCase(models.Model):
+    """De-identified case container for a pre-registered human/AI study."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    case_identifier = models.CharField(max_length=128)
+    protocol_version = models.CharField(max_length=64)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='evaluation_cases')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('created_by', 'case_identifier', 'protocol_version'), name='unique_eval_case_protocol'),
+        ]
+
+
+class EvaluationDecision(models.Model):
+    ARM_CHOICES = (
+        ('human_only', 'Human only'),
+        ('ai_only', 'AI only'),
+        ('clinician_ai', 'Clinician AI'),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    case = models.ForeignKey(EvaluationCase, on_delete=models.PROTECT, related_name='decisions')
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    arm = models.CharField(max_length=32, choices=ARM_CHOICES)
+    decision = models.JSONField()
+    time_to_decision_ms = models.PositiveIntegerField(null=True, blank=True)
+    certainty = models.FloatField(null=True, blank=True)
+    disagreement_reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('created_at',)
+
+
+class AnalysisEvent(models.Model):
+    EVENT_TYPES = [
+        ('analysis_created', 'Analysis created'),
+        ('quality_warning', 'Quality warning'),
+        ('quality_override', 'Quality warning overridden'),
+        ('question', 'Question'),
+        ('accept', 'Accept'),
+        ('reject', 'Reject'),
+        ('correct', 'Correct'),
+        ('finalize', 'Finalize'),
+        ('analysis_error', 'Analysis error'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    analysis = models.ForeignKey(Analysis, on_delete=models.PROTECT, related_name='events')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    event_type = models.CharField(max_length=32, choices=EVENT_TYPES)
+    payload = models.JSONField(default=dict)
+    request_id = models.CharField(max_length=128, blank=True)
+    previous_hash = models.CharField(max_length=64, blank=True)
+    event_hash = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    hash_timestamp = models.DateTimeField(default=timezone.now, editable=False, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('created_at',)
+        indexes = [models.Index(fields=('analysis', 'created_at'))]
+
+    @staticmethod
+    def _canonical_payload(event):
+        return json.dumps({
+            'analysis': str(event.analysis_id),
+            'event': event.event_type,
+            'payload': event.payload,
+            'request': event.request_id,
+            'user': str(event.user_id),
+            'previous': event.previous_hash,
+            'timestamp': event.hash_timestamp.isoformat() if event.hash_timestamp else None,
+        }, sort_keys=True, separators=(',', ':'))
+
+    @classmethod
+    def verify_chain(cls, analysis_id):
+        """Verify new hash-chain links; legacy rows without hash timestamps are unverified."""
+        previous_hash = ''
+        legacy_events = 0
+        for event in cls.objects.filter(analysis_id=analysis_id).order_by('created_at', 'id'):
+            if event.hash_timestamp is None:
+                legacy_events += 1
+                previous_hash = event.event_hash or previous_hash
+                continue
+            if event.previous_hash != previous_hash:
+                return {'valid': False, 'legacyEvents': legacy_events}
+            expected = hashlib.sha256(cls._canonical_payload(event).encode('utf-8')).hexdigest()
+            if event.event_hash != expected:
+                return {'valid': False, 'legacyEvents': legacy_events}
+            previous_hash = event.event_hash
+        return {'valid': True, 'legacyEvents': legacy_events}
+
+    def save(self, *args, **kwargs):
+        if self.pk and not self._state.adding:
+            raise ValueError('Analysis events are append-only.')
+        # Serialize event creation per analysis so concurrent writers cannot
+        # select the same predecessor in the hash chain.
+        with transaction.atomic():
+            Analysis.objects.select_for_update().get(pk=self.analysis_id)
+            previous = AnalysisEvent.objects.filter(analysis_id=self.analysis_id).order_by('-created_at', '-id').first()
+            self.previous_hash = previous.event_hash if previous else ''
+            self.hash_timestamp = timezone.now()
+            self.event_hash = hashlib.sha256(self._canonical_payload(self).encode('utf-8')).hexdigest()
+            return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError('Analysis events are append-only.')

@@ -16,6 +16,7 @@ const Navbar = () => {
   const navLinks = [
     { name: 'Home', href: '/' },
     { name: 'Analyze', href: '/analyze', protected: true },
+    { name: 'Review queue', href: '/review-queue', protected: true },
     { name: 'About', href: '/about' },
     { name: 'Contact', href: '/contact' },
   ];
@@ -25,9 +26,9 @@ const Navbar = () => {
   const isActiveLink = (path: string) => pathname === path;
 
   return (
-    <nav className="bg-gradient-to-r from-gray-900 to-gray-800 dark:from-gray-950 dark:to-gray-900 shadow-lg border-b border-gray-700 dark:border-gray-800 transition-colors sticky top-0 z-50">
+    <nav className="sticky top-0 z-50 border-b border-slate-800/90 bg-slate-950/90 shadow-lg shadow-slate-950/20 backdrop-blur-xl transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex h-16 items-center justify-between">
           {/* Logo and desktop navigation */}
           <div className="flex items-center">
             <div className="flex-shrink-0">
@@ -35,11 +36,11 @@ const Navbar = () => {
                 <Image
                   src="/logo3.png"
                   alt="MedAdapt AI Logo"
-                  width={50}
-                  height={50}
-                  className="rounded-full shadow-md"
+                  width={42}
+                  height={42}
+                  className="rounded-xl shadow-md ring-1 ring-white/10"
                 />
-                <span className="font-extrabold text-2xl tracking-wide text-blue-300 dark:text-blue-300">MedAdapt AI</span>
+                <span className="text-xl font-bold tracking-tight text-slate-100">MedAdapt <span className="text-cyan-300">AI</span></span>
               </Link>
             </div>
 
@@ -52,10 +53,10 @@ const Navbar = () => {
                       key={link.name}
                       href={link.href}
                       className={classNames(
-                        'relative text-lg font-medium transition-colors duration-300 group',
+                        'relative rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200 group',
                         {
-                          'text-blue-400 dark:text-blue-400': isActiveLink(link.href),
-                          'text-gray-300 hover:text-blue-400 dark:text-gray-300 dark:hover:text-blue-400': !isActiveLink(link.href),
+                          'bg-slate-800/80 text-cyan-300': isActiveLink(link.href),
+                          'text-slate-300 hover:bg-slate-800/60 hover:text-cyan-300': !isActiveLink(link.href),
                         }
                       )}
                     >
@@ -77,10 +78,10 @@ const Navbar = () => {
           <div className="hidden md:flex items-center space-x-4">
             {isAuthenticatedUser ? (
               <>
-                <span className="text-gray-300 dark:text-gray-300 font-semibold text-sm">Hi, {user?.name || 'User'}</span>
+                <span className="text-sm font-semibold text-slate-200">Hi, {user?.name || 'User'}</span>
                 <button
                   onClick={logout}
-                  className="flex items-center space-x-1 px-4 py-2 rounded-full text-sm font-medium text-gray-300 hover:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
+                  className="flex items-center space-x-1 rounded-xl px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Logout</span>
@@ -89,7 +90,7 @@ const Navbar = () => {
             ) : (
               <Link
                 href="/login"
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-full shadow-md transition-all duration-300 transform hover:scale-105 active:scale-100" // Added active:scale-100 for subtle press effect
+                className="rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition-all duration-200 hover:bg-cyan-300 active:scale-95"
               >
                 Login
               </Link>
@@ -100,7 +101,7 @@ const Navbar = () => {
           <div className="md:hidden">
             <button
               onClick={toggleMobileMenu}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-300 hover:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-700 p-2 text-slate-200 transition-colors hover:bg-slate-800"
               aria-expanded={mobileMenuOpen}
             >
               <span className="sr-only">Open main menu</span>
@@ -128,8 +129,8 @@ const Navbar = () => {
                 className={classNames(
                   'block px-3 py-2 rounded-md text-base font-medium transition-colors duration-300',
                   {
-                    'bg-blue-900 text-blue-300 dark:bg-blue-900 dark:text-blue-200': isActiveLink(link.href),
-                    'text-gray-300 hover:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700': !isActiveLink(link.href),
+                    'bg-slate-800 text-cyan-300': isActiveLink(link.href),
+                    'text-slate-200 hover:bg-slate-800': !isActiveLink(link.href),
                   }
                 )}
                 onClick={() => setMobileMenuOpen(false)}
@@ -145,7 +146,7 @@ const Navbar = () => {
                 logout();
                 setMobileMenuOpen(false);
               }}
-              className="flex items-center w-full space-x-2 px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
+              className="flex w-full items-center space-x-2 rounded-xl px-3 py-2.5 text-base font-medium text-slate-200 transition-colors hover:bg-slate-800"
             >
               <LogOut className="h-5 w-5" />
               <span>Logout</span>
@@ -153,7 +154,7 @@ const Navbar = () => {
           ) : (
             <Link
               href="/login"
-              className="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
+              className="block rounded-xl px-3 py-2.5 text-base font-medium text-slate-200 transition-colors hover:bg-slate-800"
               onClick={() => setMobileMenuOpen(false)}
             >
               Login

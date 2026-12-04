@@ -1,7 +1,6 @@
-import os
 import hashlib
-import tensorflow as tf
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +19,8 @@ class ModelLoader:
         if self._model is None:
             try:
                 # Updated path to point directly to the .keras file in the same directory
+                import tensorflow as tf
+
                 model_path = os.path.join(os.path.dirname(__file__), 'pneumonia_model.keras')
                 logger.info(f"Loading model from {model_path}")
                 self._model = tf.keras.models.load_model(model_path)

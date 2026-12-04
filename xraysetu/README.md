@@ -17,6 +17,111 @@ A Clinical Decision Support System (CDSS) web application that assists healthcar
 - Downloadable decision-support reports
 - Light and dark mode for different clinical environments
 - Supports explicit API-powered and clearly-labelled synthetic demo modes
+- Optional Google sign-in through a server-side OAuth flow with HttpOnly cookies
+- Interactive clinical image viewer with zoom, pan, contrast, model-attribution visibility, opacity control, and reset controls
+- Inspectable model localization regions when the backend returns them
+- Session-only clinician annotation rectangles, kept separate from model attribution and not persisted as clinical findings
+- Finding-level evidence explorer with score provenance, calibration status, model version, limitations, missing-context indicators, and safe question capture
+- Conservative evidence conflict engine that reports only provider-declared support or contradiction relations
+- Authenticated clinician review queue with assignment, priority, filters, case timeline, and structured review notes
+
+## Module 1: Interactive Clinical Intelligence
+
+Module 1 extends the existing result workspace without changing diagnostic inference or clinician finalization controls.
+
+- `components/ui/HeatmapViewer.tsx` provides zoom, pan, contrast, attribution opacity, model-region inspection, and session-only annotation controls. A model overlay is rendered only when the backend returns one; no heatmap or finding is synthesized in the browser.
+- `components/ui/FindingEvidenceExplorer.tsx` distinguishes image-model suggestions from clinical heuristics, exposes score type and calibration provenance, and shows only evidence citations returned by the normalized response contract.
+- `app/result/page.tsx` passes model localization regions into the viewer and displays the evidence explorer in Evidence view.
+- Evidence-grounded answers remain unavailable until an approved traceable evidence provider is configured. Submitted finding questions are recorded in the current interface only and are not presented as generated clinical answers.
+- User annotations are intentionally session-only in this module; they are not persisted to the backend or treated as clinician final decisions.
+
+No new runtime dependency was required for Module 1.
+
+## Module 2: Evidence Conflict Engine
+
+Module 2 adds a deterministic comparison panel inside Evidence view. It consumes only evidence records already returned by the normalized response contract and requires each record to include a finding link plus an explicit `supports` or `contradicts` relation.
+
+- `utils/evidenceConflict.ts` produces per-finding assessments and summary counts.
+- `components/ui/EvidenceConflictEngine.tsx` provides interactive finding selection, conflict/support counts, returned-source details, and an explicit not-assessable state.
+- The engine does not infer contradiction from score magnitude, label wording, missing citations, or unsupported clinical text.
+- If an approved evidence provider is not configured, the interface reports that conflict assessment is limited and does not manufacture support, contradiction, or citations.
+- Module 2 does not change diagnostic inference, quality gating, clinician finalization, or audit behavior.
+
+No new runtime dependency was required for Module 2.
+
+## Module 3: Advanced Adaptive Assistance
+
+Module 3 makes the existing assistance context actionable at presentation time without changing the underlying analysis.
+
+- `utils/assistanceAdaptation.ts` deterministically maps the selected clinical setting, task, urgency, explanation depth, and evidence level to a transparent presentation plan.
+- `components/ui/AdaptiveAssistancePanel.tsx` shows the current emphasis and rationale directly in the result workspace.
+- Stat and triage contexts bring review status and technical quality warnings forward; research and expanded evidence contexts bring provenance forward; teaching contexts emphasize explanation and limitations.
+- The plan changes display emphasis only. It does not alter model inference, scores, evidence availability, quality status, or clinician finalization authority.
+
+No new runtime dependency was required for Module 3.
+
+## Module 4: Interactive Clinical Copilot
+
+Module 4 adds a bounded, session-only copilot for inspecting the current normalized analysis.
+
+- `utils/clinicalCopilot.ts` handles supported questions deterministically from returned score, provenance, quality, limitations, and evidence fields.
+- `components/ui/ClinicalCopilot.tsx` provides question entry, suggested inspection questions, grounded responses, and visible scope boundaries.
+- Treatment, medication, management, and unsupported clinical-recommendation requests are explicitly declined.
+- Evidence questions remain unavailable when the approved traceable evidence provider is unavailable; the copilot does not browse, invent citations, or generate new findings.
+- Questions and responses are not persisted as clinical decisions or audit events in this module.
+
+No new runtime dependency was required for Module 4.
+
+## Module 5: Advanced Explainability
+
+Module 5 adds a transparent explainability panel to Explain view.
+
+- `components/ui/ExplainabilityPanel.tsx` exposes the returned analysis status, technical quality status, score provenance, calibration label, model metadata, localization state, evidence state, and limitations.
+- Sections are expandable so clinicians can inspect the processing boundary and returned outputs without overwhelming Quick view.
+- The panel does not generate post-hoc causal explanations, infer anatomy from labels, synthesize heatmaps, or convert uncalibrated scores into probabilities.
+- The clinician remains the final decision-maker, and all safety limitations remain visible.
+
+No new runtime dependency was required for Module 5.
+
+## Module 6: MCP and Controlled Agent Integration
+
+Module 6 adds a local controlled-tool boundary rather than pretending that an external MCP server is configured.
+
+- `utils/controlledTools.ts` defines three structured, read-only allowlisted operations: analysis summary, technical quality status, and evidence availability.
+- `components/ui/ControlledToolPanel.tsx` separates proposal from execution and requires an explicit clinician action before a local tool runs.
+- External retrieval, treatment recommendations, diagnosis finalization, image mutation, and audit mutation are not exposed as tools.
+- The UI explicitly reports that external MCP transport is not configured; no network connector or agent credential is silently assumed.
+
+No new runtime dependency was required for Module 6.
+
+## Module 7: Professional User Experience
+
+Module 7 adds a Trust Center to the result workspace.
+
+- `components/ui/TrustCenterPanel.tsx` summarizes model provenance, technical quality, evidence availability, localization state, human-review state, audit-event availability, demo/live state, and evaluation limitations.
+- Unavailable capabilities remain visible and are not replaced with fabricated metrics or optimistic defaults.
+- The panel complements, rather than replaces, the existing human-review and finalization controls.
+- No claim of clinical validation, fairness, or calibration is made without an approved labelled patient-level dataset.
+
+No new runtime dependency was required for Module 7.
+
+## Clinician review workflow
+
+The review queue is a server-backed workflow for authenticated clinicians:
+
+- `GET /api/review-queue` returns only cases owned by the clinician, assigned to them, or visible to staff users. Filters include status, priority, urgency, clinical setting, quality status, assignment status, and created/due date ranges.
+- `POST /api/review-queue/<analysis-id>/workflow` persists either assignment fields or structured review notes. Assignment changes are restricted to the case owner or staff; assigned clinicians can document review notes and use the existing review actions.
+- `AnalysisEvent` entries record assignment and review-note changes through the append-only hash chain. Free-text notes are kept on the case record and are not copied into audit payloads; the queue timeline exposes event type and timestamp only.
+- Queue responses intentionally omit raw model output. Finalization remains a separate clinician action and marks an active assignment completed; assignment or notes never finalize an analysis automatically.
+- The `/review-queue` frontend page provides filters, assignment controls, structured note forms, and a minimal case timeline while preserving the existing result workspace and human-finalization boundary.
+
+No new runtime dependency was required for the review workflow.
+
+## RAG and MCP integration readiness
+
+Phase 1 adds server-side feature flags and a protected readiness endpoint at `/api/integrations/status`. RAG and MCP are disabled by default. When enabled without complete provider, corpus, vector-store, or MCP-server configuration, the endpoint reports `unavailable` or `misconfigured`; the frontend does not silently fall back to generated or fabricated clinical content.
+
+Configuration is kept in `backend/core/.env` and is never exposed to the browser. The status response reports only safe configuration booleans, limits, and component states; it does not return provider keys, MCP shared secrets, or connection URLs. The current copilot and local controlled tools remain unchanged until the later RAG and MCP integration phases replace them through authenticated backend endpoints.
 
 ## Getting Started
 
@@ -44,11 +149,16 @@ Run the frontend development server:
 npm run dev
 ```
 
-For the backend, install `backend/core/requirements.txt`, set `DJANGO_SECRET_KEY`, and run from `backend/core`:
+For the backend, use Python 3.11 or 3.12. TensorFlow 2.19 and the pinned scientific packages are not supported by Python 3.14. From `backend/core`, create and activate the environment before installing dependencies:
 ```
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py runserver
+python manage.py runserver localhost:8000
 ```
+Set `DJANGO_SECRET_KEY` before starting the backend. If the `py` launcher does not list Python 3.11, install Python 3.11 and recreate the environment; do not reuse a Python 3.14 virtual environment for this backend.
 Production deployments must also set `DJANGO_DEBUG=false`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and `CSRF_TRUSTED_ORIGINS`. Authentication uses `ACCESS_TOKEN_COOKIE_NAME`, `REFRESH_TOKEN_COOKIE_NAME`, `COOKIE_SAMESITE`, and optional `COOKIE_DOMAIN`. Uploads default to a 10 MiB and 25 million pixel limit; override `XRAY_MAX_UPLOAD_BYTES` or `XRAY_MAX_PIXEL_COUNT` only after reviewing deployment capacity.
 
 ### Validation

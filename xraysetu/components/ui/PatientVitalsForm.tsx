@@ -101,17 +101,17 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+    <form onSubmit={handleSubmit} className="surface-card p-6">
       <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-2">Patient Information</h3>
+        <h3 className="mb-3 text-lg font-semibold text-slate-100">Patient Information</h3>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="birthdate" className="block text-sm font-medium mb-1">
+            <label htmlFor="birthdate" className="mb-2 block text-sm font-semibold text-slate-200">
               Birthdate
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Calendar className="h-4 w-4 text-gray-400" />
+                <Calendar className="h-4 w-4 text-slate-400" />
               </div>
               <input
                 type="date"
@@ -119,14 +119,12 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
                 name="birthdate"
                 value={formData.birthdate}
                 onChange={handleInputChange}
-                className={`w-full p-2 pl-10 border rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:border-gray-600 ${
-                  errors.birthdate ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`field-control pl-10 ${errors.birthdate ? 'border-red-400' : ''}`}
                 max={new Date().toISOString().split('T')[0]}
                 disabled={isSubmitting}
               />
               {errors.birthdate && (
-                <p className="mt-1 text-sm text-red-500 flex items-center">
+                <p className="mt-2 flex items-center text-sm text-red-300">
                   <AlertCircle className="h-4 w-4 mr-1" />
                   {errors.birthdate}
                 </p>
@@ -135,21 +133,19 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
           </div>
           
           <div>
-            <label htmlFor="gender" className="block text-sm font-medium mb-1">
+            <label htmlFor="gender" className="mb-2 block text-sm font-semibold text-slate-200">
               Gender
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Users className="h-4 w-4 text-gray-400" />
+                <Users className="h-4 w-4 text-slate-400" />
               </div>
               <select
                 id="gender"
                 name="gender"
                 value={formData.gender}
                 onChange={handleInputChange}
-                className={`w-full p-2 pl-10 border rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:border-gray-600 ${
-                  errors.gender ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`field-control appearance-none pl-10 ${errors.gender ? 'border-red-400' : ''}`}
                 disabled={isSubmitting}
               >
                 <option value="">Select gender</option>
@@ -157,7 +153,7 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
                 <option value="female">Female</option>
               </select>
               {errors.gender && (
-                <p className="mt-1 text-sm text-red-500 flex items-center">
+                <p className="mt-2 flex items-center text-sm text-red-300">
                   <AlertCircle className="h-4 w-4 mr-1" />
                   {errors.gender}
                 </p>
@@ -168,10 +164,10 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
       </div>
       
       <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-2">Numeric Vitals</h3>
+        <h3 className="mb-3 text-lg font-semibold text-slate-100">Numeric Vitals</h3>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="temperature" className="block text-sm font-medium mb-1">
+            <label htmlFor="temperature" className="mb-2 block text-sm font-semibold text-slate-200">
               Temperature (°C)
             </label>
             <input
@@ -181,13 +177,11 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
               step="0.1"
               value={formData.temperature}
               onChange={handleInputChange}
-              className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:border-gray-600 ${
-                errors.temperature ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`field-control ${errors.temperature ? 'border-red-400' : ''}`}
               disabled={isSubmitting}
             />
             {errors.temperature && (
-              <p className="mt-1 text-sm text-red-500 flex items-center">
+              <p className="mt-2 flex items-center text-sm text-red-300">
                 <AlertCircle className="h-4 w-4 mr-1" />
                 {errors.temperature}
               </p>
@@ -196,7 +190,7 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
           
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor="systolicBP" className="block text-sm font-medium mb-1">
+              <label htmlFor="systolicBP" className="mb-2 block text-sm font-semibold text-slate-200">
                 Systolic BP (mmHg)
               </label>
               <input
@@ -205,13 +199,11 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
                 name="systolicBP"
                 value={formData.systolicBP}
                 onChange={handleInputChange}
-                className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:border-gray-600 ${
-                  errors.systolicBP ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`field-control ${errors.systolicBP ? 'border-red-400' : ''}`}
                 disabled={isSubmitting}
               />
               {errors.systolicBP && (
-                <p className="mt-1 text-sm text-red-500 flex items-center">
+                <p className="mt-2 flex items-center text-sm text-red-300">
                   <AlertCircle className="h-4 w-4 mr-1" />
                   {errors.systolicBP}
                 </p>
@@ -219,7 +211,7 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
             </div>
             
             <div>
-              <label htmlFor="diastolicBP" className="block text-sm font-medium mb-1">
+              <label htmlFor="diastolicBP" className="mb-2 block text-sm font-semibold text-slate-200">
                 Diastolic BP (mmHg)
               </label>
               <input
@@ -228,13 +220,11 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
                 name="diastolicBP"
                 value={formData.diastolicBP}
                 onChange={handleInputChange}
-                className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:border-gray-600 ${
-                  errors.diastolicBP ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`field-control ${errors.diastolicBP ? 'border-red-400' : ''}`}
                 disabled={isSubmitting}
               />
               {errors.diastolicBP && (
-                <p className="mt-1 text-sm text-red-500 flex items-center">
+                <p className="mt-2 flex items-center text-sm text-red-300">
                   <AlertCircle className="h-4 w-4 mr-1" />
                   {errors.diastolicBP}
                 </p>
@@ -243,7 +233,7 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
           </div>
           
           <div>
-            <label htmlFor="heartRate" className="block text-sm font-medium mb-1">
+            <label htmlFor="heartRate" className="mb-2 block text-sm font-semibold text-slate-200">
               Heart Rate (bpm)
             </label>
             <input
@@ -252,13 +242,11 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
               name="heartRate"
               value={formData.heartRate}
               onChange={handleInputChange}
-              className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-gray-700 dark:border-gray-600 ${
-                errors.heartRate ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`field-control ${errors.heartRate ? 'border-red-400' : ''}`}
               disabled={isSubmitting}
             />
             {errors.heartRate && (
-              <p className="mt-1 text-sm text-red-500 flex items-center">
+              <p className="mt-2 flex items-center text-sm text-red-300">
                 <AlertCircle className="h-4 w-4 mr-1" />
                 {errors.heartRate}
               </p>
@@ -268,7 +256,7 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
       </div>
       
       <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-2">Symptoms</h3>
+        <h3 className="mb-3 text-lg font-semibold text-slate-100">Symptoms</h3>
         <div className="space-y-3">
           <div className="flex items-center">
             <input
@@ -277,10 +265,10 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
               name="hasCough"
               checked={formData.hasCough}
               onChange={handleInputChange}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              className="h-4 w-4 rounded border-slate-500 bg-slate-800 text-cyan-400 focus:ring-cyan-300"
               disabled={isSubmitting}
             />
-            <label htmlFor="hasCough" className="ml-2 text-sm font-medium">
+            <label htmlFor="hasCough" className="ml-2 text-sm font-medium text-slate-200">
               Has cough
             </label>
           </div>
@@ -292,10 +280,10 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
               name="hasHeadaches"
               checked={formData.hasHeadaches}
               onChange={handleInputChange}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              className="h-4 w-4 rounded border-slate-500 bg-slate-800 text-cyan-400 focus:ring-cyan-300"
               disabled={isSubmitting}
             />
-            <label htmlFor="hasHeadaches" className="ml-2 text-sm font-medium">
+            <label htmlFor="hasHeadaches" className="ml-2 text-sm font-medium text-slate-200">
               Has headaches
             </label>
           </div>
@@ -307,10 +295,10 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
               name="canSmellTaste"
               checked={formData.canSmellTaste}
               onChange={handleInputChange}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              className="h-4 w-4 rounded border-slate-500 bg-slate-800 text-cyan-400 focus:ring-cyan-300"
               disabled={isSubmitting}
             />
-            <label htmlFor="canSmellTaste" className="ml-2 text-sm font-medium">
+            <label htmlFor="canSmellTaste" className="ml-2 text-sm font-medium text-slate-200">
               Can smell/taste food
             </label>
           </div>
@@ -320,7 +308,7 @@ const PatientVitalsForm: React.FC<PatientVitalsFormProps> = ({ onSubmit, isSubmi
       <div className="flex justify-end">
         <button
           type="submit"
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center"
+          className="primary-action disabled:cursor-not-allowed disabled:opacity-70"
           disabled={isSubmitting}
         >
           {isSubmitting ? (

@@ -13,6 +13,11 @@ class AnalysisEventSerializer(serializers.ModelSerializer):
 class AnalysisSerializer(serializers.ModelSerializer):
     events = AnalysisEventSerializer(many=True, read_only=True)
     event_count = serializers.SerializerMethodField()
+    assigned_to_username = serializers.CharField(source='assigned_to.username', read_only=True, allow_null=True)
+    owner_username = serializers.CharField(source='user.username', read_only=True)
+    quality_status = serializers.SerializerMethodField()
+    clinical_setting = serializers.SerializerMethodField()
+    urgency = serializers.SerializerMethodField()
 
     class Meta:
         model = Analysis
@@ -20,12 +25,24 @@ class AnalysisSerializer(serializers.ModelSerializer):
             'id', 'created_at', 'completed_at', 'image_sha256', 'image_metadata',
             'model_name', 'model_version', 'assistance_context', 'quality_result',
             'model_output', 'status', 'status_reason', 'is_demo', 'human_review_status',
-            'final_decision', 'event_count', 'events',
+            'final_decision', 'event_count', 'events', 'assigned_to', 'assigned_to_username',
+            'owner_username', 'assigned_department', 'priority', 'due_at', 'assignment_status',
+            'review_rationale', 'review_agreement', 'correction_reason', 'follow_up_required',
+            'quality_status', 'clinical_setting', 'urgency',
         )
         read_only_fields = fields
 
     def get_event_count(self, obj):
         return obj.events.count()
+
+    def get_quality_status(self, obj):
+        return obj.quality_result.get('status', 'not_evaluated') if isinstance(obj.quality_result, dict) else 'not_evaluated'
+
+    def get_clinical_setting(self, obj):
+        return obj.assistance_context.get('clinicalSetting') if isinstance(obj.assistance_context, dict) else None
+
+    def get_urgency(self, obj):
+        return obj.assistance_context.get('urgency') if isinstance(obj.assistance_context, dict) else None
 
 
 class EvaluationCaseSerializer(serializers.ModelSerializer):

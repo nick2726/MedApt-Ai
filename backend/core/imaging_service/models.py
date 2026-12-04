@@ -34,6 +34,35 @@ class Analysis(models.Model):
     is_demo = models.BooleanField(default=False)
     human_review_status = models.CharField(max_length=32, default='unreviewed')
     final_decision = models.JSONField(null=True, blank=True)
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='assigned_analyses',
+        null=True,
+        blank=True,
+    )
+    assigned_department = models.CharField(max_length=128, blank=True)
+    priority = models.CharField(max_length=16, choices=(
+        ('routine', 'Routine'),
+        ('urgent', 'Urgent'),
+        ('stat', 'Stat'),
+    ), default='routine')
+    due_at = models.DateTimeField(null=True, blank=True)
+    assignment_status = models.CharField(max_length=24, choices=(
+        ('unassigned', 'Unassigned'),
+        ('assigned', 'Assigned'),
+        ('in_progress', 'In progress'),
+        ('completed', 'Completed'),
+    ), default='unassigned')
+    review_rationale = models.TextField(blank=True)
+    review_agreement = models.CharField(max_length=24, choices=(
+        ('not_recorded', 'Not recorded'),
+        ('agree', 'Agree'),
+        ('disagree', 'Disagree'),
+        ('uncertain', 'Uncertain'),
+    ), default='not_recorded')
+    correction_reason = models.TextField(blank=True)
+    follow_up_required = models.BooleanField(null=True, blank=True)
 
     class Meta:
         ordering = ('-created_at',)
@@ -89,6 +118,8 @@ class AnalysisEvent(models.Model):
         ('reject', 'Reject'),
         ('correct', 'Correct'),
         ('finalize', 'Finalize'),
+        ('assignment_updated', 'Assignment updated'),
+        ('review_notes_updated', 'Review notes updated'),
         ('analysis_error', 'Analysis error'),
     ]
 

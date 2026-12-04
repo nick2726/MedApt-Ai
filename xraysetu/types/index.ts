@@ -95,6 +95,107 @@ export interface Prediction {
   source?: 'image_model' | 'clinical_heuristic' | 'demo_fixture' | 'unknown';
 }
 
+export type EvidenceRelation = 'supports' | 'contradicts' | 'neutral' | 'unknown';
+
+export interface EvidenceCitation {
+  id?: string;
+  title?: string;
+  label?: string;
+  source?: string;
+  url?: string;
+  finding?: string;
+  findingLabel?: string;
+  relation?: EvidenceRelation;
+  summary?: string;
+  [key: string]: string | undefined;
+}
+
+export interface EvidenceConflictAssessment {
+  id: string;
+  findingLabel: string;
+  status: 'conflict' | 'support' | 'not_assessable';
+  summary: string;
+  sources: string[];
+  citations: EvidenceCitation[];
+}
+
+export type IntegrationComponentStatus = 'configured' | 'unavailable' | 'disabled' | 'misconfigured';
+
+export interface IntegrationStatusResponse {
+  status: 'ok';
+  integrations: {
+    rag: {
+      enabled: boolean;
+      status: IntegrationComponentStatus;
+      issues: string[];
+      providerConfigured: boolean;
+      modelConfigured: boolean;
+      embeddingConfigured: boolean;
+      corpusConfigured: boolean;
+      vectorStoreConfigured: boolean;
+      limits: {
+        maxRetrievedChunks: number;
+        minRetrievalScore: number;
+        maxGeneratedTokens: number;
+        requestTimeoutSeconds: number;
+      };
+    };
+    mcp: {
+      enabled: boolean;
+      status: IntegrationComponentStatus;
+      issues: string[];
+      serverConfigured: boolean;
+      credentialsConfigured: boolean;
+      requestTimeoutSeconds: number;
+    };
+    security: {
+      serverSideSecrets: boolean;
+      allowedOriginsConfigured: boolean;
+      auditMode: string;
+      auditStatus: IntegrationComponentStatus;
+    };
+  };
+}
+
+export interface ReviewQueueTimelineEvent {
+  eventType: string;
+  createdAt: string;
+}
+
+export interface ReviewQueueItem {
+  id: string;
+  created_at: string;
+  completed_at?: string | null;
+  status: AnalysisStatus;
+  status_reason: string;
+  is_demo: boolean;
+  human_review_status: string;
+  owner_username: string;
+  assigned_to_username?: string | null;
+  assigned_department: string;
+  priority: 'routine' | 'urgent' | 'stat';
+  due_at?: string | null;
+  assignment_status: 'unassigned' | 'assigned' | 'in_progress' | 'completed';
+  review_rationale: string;
+  review_agreement: 'not_recorded' | 'agree' | 'disagree' | 'uncertain';
+  correction_reason: string;
+  follow_up_required?: boolean | null;
+  model_name: string;
+  model_version: string;
+  quality_status: 'passed' | 'needs_review' | 'failed' | 'not_evaluated';
+  clinical_setting?: string | null;
+  urgency?: Urgency | null;
+  event_count: number;
+  timeline: ReviewQueueTimelineEvent[];
+}
+
+export interface ReviewQueueResponse {
+  count: number;
+  limit: number;
+  offset: number;
+  results: ReviewQueueItem[];
+}
+
 export interface AnalysisQualityStatus {
   status: 'passed' | 'needs_review' | 'failed' | 'not_evaluated';
   message: string;
@@ -127,7 +228,7 @@ export interface NormalizedAnalysisResult {
   limitations: string[];
   evidence: {
     status: 'available' | 'unavailable';
-    citations: Array<Record<string, string>>;
+    citations: EvidenceCitation[];
     message?: string;
   };
   sourceNotes: string[];

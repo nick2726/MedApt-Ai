@@ -93,7 +93,7 @@ export default function RootLayout({
         {/* Removed duplicate favicon links since they are already defined in metadata */}
         <meta name="theme-color" content="#1E40AF" />
       </head>
-      <body className="flex flex-col min-h-screen bg-gray-900 text-gray-100">
+      <body className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
         {/* Register service worker for PWA support */}
         <ServiceWorkerRegistration />
         

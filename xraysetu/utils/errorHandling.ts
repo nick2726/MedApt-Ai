@@ -1,13 +1,18 @@
 /**
- * Error handling utilities for consistent error management across the application
+ * Error handling utilities for consistent error management across the application.
+ *
+ * Django REST Framework can return validation errors as field-to-array mappings,
+ * while proxies and non-JSON responses may return strings or a `detail` object.
+ * These helpers normalize all of those shapes without throwing a second error
+ * while handling the original API failure.
  */
 
 // Custom error types
 export class ApiError extends Error {
   statusCode: number;
-  details?: any;
+  details?: unknown;
 
-  constructor(message: string, statusCode: number, details?: any) {
+  constructor(message: string, statusCode: number, details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
@@ -23,9 +28,14 @@ export class NetworkError extends Error {
 }
 
 export class AuthenticationError extends Error {
-  constructor(message: string) {
+  statusCode?: number;
+  details?: unknown;
+
+  constructor(message: string, statusCode?: number, details?: unknown) {
     super(message);
     this.name = 'AuthenticationError';
+    this.statusCode = statusCode;
+    this.details = details;
   }
 }
 
@@ -40,122 +50,157 @@ export class ValidationError extends Error {
 }
 
 // Functions to check error types
-export function isApiError(error: any): error is ApiError {
+export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
-export function isNetworkError(error: any): error is NetworkError {
+export function isNetworkError(error: unknown): error is NetworkError {
   return error instanceof NetworkError;
 }
 
-export function isAuthError(error: any): error is AuthenticationError {
+export function isAuthError(error: unknown): error is AuthenticationError {
   return error instanceof AuthenticationError;
 }
 
-export function isValidationError(error: any): error is ValidationError {
+export function isValidationError(error: unknown): error is ValidationError {
   return error instanceof ValidationError;
 }
 
+function valueToMessage(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(valueToMessage).filter(Boolean).join(', ');
+  }
+
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const preferred = record.message ?? record.detail ?? record.error;
+    if (preferred !== undefined) return valueToMessage(preferred);
+
+    return Object.entries(record)
+      .map(([key, nestedValue]) => {
+        const message = valueToMessage(nestedValue);
+        return message ? `${key}: ${message}` : '';
+      })
+      .filter(Boolean)
+      .join(', ');
+  }
+
+  return '';
+}
+
+function responseMessage(data: unknown, fallback: string): string {
+  const message = valueToMessage(data);
+  // Django may return its full HTML debug page for a CSRF failure. Never put
+  // that page into the login form; show an actionable message instead.
+  if (/<(?:!doctype|html|body)\b/i.test(message)) return fallback;
+  return message || fallback;
+}
+
+function validationFields(data: unknown): Record<string, string> {
+  if (typeof data === 'string') {
+    const message = data.trim();
+    return message ? { general: message } : {};
+  }
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+
+  const fields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+    if (key === 'message' || key === 'detail' || key === 'error') continue;
+
+    const message = valueToMessage(value);
+    if (message) fields[key === 'non_field_errors' ? 'general' : key] = message;
+  }
+
+  return fields;
+}
+
 // Helper to create appropriate error objects from API responses
-export function createErrorFromApiResponse(status: number, data: any): Error {
-  // Authentication errors
+export function createErrorFromApiResponse(status: number, data: unknown): Error {
+  // Authentication errors must remain distinguishable from validation errors so
+  // callers can handle expired sessions and invalid credentials consistently.
   if (status === 401 || status === 403) {
-    return new AuthenticationError(data?.message || 'Authentication failed');
+    const fallback = status === 401
+      ? 'Invalid username or password.'
+      : 'Security check failed. Refresh the page and try again.';
+    return new AuthenticationError(responseMessage(data, fallback), status, data);
   }
-    // Validation errors
+
+  // Django REST Framework uses HTTP 400 for serializer validation. 422 is also
+  // accepted for APIs or gateways that use the RFC validation status.
   if (status === 422 || status === 400) {
-    const fields: Record<string, string> = {};
-    
-    // Handle different validation error formats
-    if (data && typeof data === 'object') {
-      // Check if this is a non-field error
-      if (data.non_field_errors) {
-        const nonFieldErrors = Array.isArray(data.non_field_errors) 
-          ? data.non_field_errors.join(', ')
-          : String(data.non_field_errors);
-          
-        return new ValidationError(nonFieldErrors, { 'general': nonFieldErrors });
-      }
-      
-      // Handle regular field errors
-      Object.entries(data).forEach(([key, value]) => {
-        if (Array.isArray(value)) {
-          fields[key] = value.join(', ');
-        } else if (typeof value === 'string') {
-          fields[key] = value;
-        } else if (value !== null && typeof value === 'object') {
-          // Handle nested validation errors
-          fields[key] = JSON.stringify(value);
-        }
-      });
-    }
-    
-    // Find a suitable message from the fields
-    let message = 'Validation failed';
-    if (Object.keys(fields).length > 0) {
-      // Use the first field error as the main message
-      const firstField = Object.keys(fields)[0];
-      message = `${firstField}: ${fields[firstField]}`;
-    }
-    
-    return new ValidationError(data?.message || message, fields);
+    const fields = validationFields(data);
+    const message = responseMessage(
+      data,
+      Object.keys(fields).length > 0
+        ? Object.values(fields)[0]
+        : 'Please check your input and try again.'
+    );
+
+    return new ValidationError(message, fields);
   }
-  
-  // Server errors
+
   if (status >= 500) {
-    return new ApiError('Server error', status, data);
+    return new ApiError('The server encountered an error. Please try again later.', status, data);
   }
-  
-  // Default case
-  return new ApiError(data?.message || 'API error', status, data);
+
+  return new ApiError(responseMessage(data, 'API request failed.'), status, data);
 }
 
 // User-friendly error messages
 export function getUserFriendlyErrorMessage(error: Error): string {
+  if (isAuthError(error)) {
+    return error.message || 'Authentication failed. Please check your credentials and try again.';
+  }
+
   if (isApiError(error)) {
     if (error.statusCode >= 500) {
       return 'The server encountered an error. Please try again later.';
     }
-    return error.message || 'An API error occurred';
+    return error.message || 'An API error occurred.';
   }
-  
+
   if (isNetworkError(error)) {
-    return 'Network error. Please check your connection and try again.';
+    return error.message || 'Network error. Please check your connection and try again.';
   }
-  
-  if (isAuthError(error)) {
-    return 'Authentication failed. Please sign in again.';
-  }
-  
+
   if (isValidationError(error)) {
     const validationError = error as ValidationError;
-    const fieldMessages = Object.values(validationError.fields);
-    if (fieldMessages.length > 0) {
-      return fieldMessages.join(', ');
-    }
-    return validationError.message || 'Please check your input and try again';
+    const fieldMessages = Object.values(validationError.fields).filter(Boolean);
+    return fieldMessages.length > 0
+      ? fieldMessages.join(', ')
+      : validationError.message || 'Please check your input and try again.';
   }
-  
-  // Return the original message for generic errors
+
   return (error as Error).message || 'An unexpected error occurred. Please try again.';
 }
 
 // Format error for logging
-export function formatErrorForLogging(error: Error): Record<string, any> {
-  const result: Record<string, any> = {
+export function formatErrorForLogging(error: Error): Record<string, unknown> {
+  const result: Record<string, unknown> = {
     name: error.name,
     message: error.message,
-    stack: error.stack
+    stack: error.stack,
   };
-  
+
   if (isApiError(error)) {
     result.statusCode = error.statusCode;
     result.details = error.details;
   }
-  
+
+  if (isAuthError(error)) {
+    result.statusCode = error.statusCode;
+    result.details = error.details;
+  }
+
   if (isValidationError(error)) {
     result.fields = error.fields;
   }
-  
+
   return result;
 }

@@ -1,7 +1,12 @@
+import secrets
+from urllib.parse import urlencode
+
+import requests
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
+from django.shortcuts import redirect
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -11,6 +16,10 @@ from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 
 from auth_service.authentication import CookieJWTAuthentication
 from .serializers import UserSerializer
+
+GOOGLE_AUTHORIZATION_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth'
+GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
+GOOGLE_STATE_COOKIE = 'google_oauth_state'
 
 
 def _cookie_kwargs(max_age):
@@ -43,12 +52,159 @@ def _clear_auth_cookies(response):
     return response
 
 
+def _google_is_configured():
+    return bool(
+        settings.GOOGLE_CLIENT_ID
+        and settings.GOOGLE_CLIENT_SECRET
+        and settings.GOOGLE_REDIRECT_URI
+    )
+
+
+def _google_result(status_value):
+    return redirect(
+        f'{settings.FRONTEND_URL}/auth/google/callback/?'
+        f'{urlencode({"status": status_value})}'
+    )
+
+
+def _google_user_from_claims(claims):
+    email = str(claims.get('email', '')).strip().lower()
+    if not email or not claims.get('email_verified'):
+        raise ValueError('Google did not provide a verified email address.')
+
+    User = get_user_model()
+    user = User.objects.filter(email__iexact=email).first()
+    first_name = str(claims.get('given_name', '')).strip()
+    last_name = str(claims.get('family_name', '')).strip()
+
+    if user is None:
+        username_base = ''.join(
+            character if character.isalnum() or character in '._-' else '_'
+            for character in email.split('@', 1)[0]
+        ).strip('_')[:120] or 'google_user'
+        username = username_base
+        suffix = 1
+        while User.objects.filter(username=username).exists():
+            suffix += 1
+            username = f'{username_base[: max(1, 120 - len(str(suffix)) - 1)]}_{suffix}'
+
+        user = User(
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            is_verified=True,
+        )
+        user.set_unusable_password()
+        user.save()
+    else:
+        changed = False
+        if not user.is_verified:
+            user.is_verified = True
+            changed = True
+        if first_name and not user.first_name:
+            user.first_name = first_name
+            changed = True
+        if last_name and not user.last_name:
+            user.last_name = last_name
+            changed = True
+        if changed:
+            user.save(update_fields=['is_verified', 'first_name', 'last_name'])
+
+    return user
+
+
+def csrf_failure(request, reason=''):
+    """Return an API response instead of Django's HTML CSRF debug page."""
+    return JsonResponse(
+        {'error': 'CSRF validation failed. Refresh the page and try again.', 'code': 'csrf_failed'},
+        status=403,
+    )
+
+
 @api_view(['GET'])
 def csrf_token_view(request):
     """Issue the CSRF cookie required before unsafe cross-origin requests."""
     response = JsonResponse({'csrfToken': get_token(request)})
     response['Cache-Control'] = 'no-store'
     return response
+
+
+@api_view(['GET'])
+def google_start_view(request):
+    """Start Google OAuth without exposing tokens to the browser."""
+    if not _google_is_configured():
+        return _google_result('not_configured')
+
+    state = secrets.token_urlsafe(32)
+    query = urlencode({
+        'client_id': settings.GOOGLE_CLIENT_ID,
+        'redirect_uri': settings.GOOGLE_REDIRECT_URI,
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'access_type': 'offline',
+        'prompt': 'select_account',
+    })
+    response = redirect(f'{GOOGLE_AUTHORIZATION_ENDPOINT}?{query}')
+    response.set_cookie(
+        GOOGLE_STATE_COOKIE,
+        state,
+        max_age=600,
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite='Lax',
+        path='/auth/google/',
+    )
+    return response
+
+
+@api_view(['GET'])
+def google_callback_view(request):
+    """Exchange the Google authorization code and establish our cookie session."""
+    if not _google_is_configured():
+        return _google_result('not_configured')
+
+    state = request.GET.get('state', '')
+    saved_state = request.COOKIES.get(GOOGLE_STATE_COOKIE, '')
+    code = request.GET.get('code', '')
+    if not code or not state or not saved_state or not secrets.compare_digest(state, saved_state):
+        return _google_result('invalid_state')
+
+    try:
+        token_response = requests.post(
+            GOOGLE_TOKEN_ENDPOINT,
+            data={
+                'code': code,
+                'client_id': settings.GOOGLE_CLIENT_ID,
+                'client_secret': settings.GOOGLE_CLIENT_SECRET,
+                'redirect_uri': settings.GOOGLE_REDIRECT_URI,
+                'grant_type': 'authorization_code',
+            },
+            timeout=10,
+        )
+        token_response.raise_for_status()
+        token_payload = token_response.json()
+        google_id_token = token_payload.get('id_token')
+        if not google_id_token:
+            raise ValueError('Google did not return an identity token.')
+
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+
+        claims = id_token.verify_oauth2_token(
+            google_id_token,
+            google_requests.Request(),
+            settings.GOOGLE_CLIENT_ID,
+        )
+        user = _google_user_from_claims(claims)
+        refresh = RefreshToken.for_user(user)
+        response = _google_result('success')
+        response = _set_auth_cookies(response, refresh)
+        response.delete_cookie(GOOGLE_STATE_COOKIE, path='/auth/google/')
+        return response
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return _google_result('error')
 
 
 @api_view(['POST'])

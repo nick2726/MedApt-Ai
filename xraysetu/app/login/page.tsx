@@ -53,7 +53,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className=" flex flex-col md:flex-row">
+    <div className="relative flex min-h-[calc(100vh-4rem)] flex-col overflow-hidden bg-slate-950 md:flex-row">
       {/* Background image - full screen with gradient overlay */}
       <div className="fixed inset-0 z-0">
         <Image
@@ -64,14 +64,14 @@ export default function LoginPage() {
           className="object-cover"
           quality={100}
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/90"></div>
       </div>
       
       {/* Content container */}
-      <div className="flex flex-col md:flex-row relative z-10 w-full">
+      <div className="relative z-10 flex w-full flex-col md:flex-row">
         {/* Left side - Branding */}
         <div className="md:w-1/2 p-8 flex flex-col justify-center backdrop-blur-[2px]">
-          <div className="max-w-md mx-auto bg-black/40 p-8 rounded-lg shadow-2xl backdrop-blur-[2px]">
+          <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-slate-950/55 p-8 shadow-2xl backdrop-blur-md md:p-10">
             <div className="flex items-center space-x-3 mb-6">
               <Image 
                 src="/logo3.png" 
@@ -84,10 +84,10 @@ export default function LoginPage() {
                 MedAdapt AI
               </h1>
             </div>
-            <p className="text-xl text-blue-200 mb-6">
+            <p className="mb-5 text-lg font-semibold text-cyan-200">
               Clinical Decision Support System
             </p>
-            <p className="text-gray-200">
+            <p className="leading-7 text-slate-200">
               Welcome to the AI-powered chest X-ray analysis platform designed to assist medical professionals with rapid and accurate diagnoses.
             </p>
           </div>
@@ -95,10 +95,11 @@ export default function LoginPage() {
         
         {/* Right side - Login Form */}
         <div className="md:w-1/2 p-8 flex flex-col justify-center backdrop-blur-[2px]">
-          <div className="max-w-md mx-auto w-full bg-gray-900/80 p-8 rounded-lg shadow-2xl backdrop-blur-[2px]">
+          <div className="surface-card mx-auto w-full max-w-md p-7 backdrop-blur-md md:p-9">
             <div className="mb-8">
-              <h2 className="text-2xl font-bold mb-2 text-white">Sign In</h2>
-              <p className="text-gray-300">
+              <p className="eyebrow mb-2">Secure clinician access</p>
+              <h2 className="mb-2 text-3xl font-bold tracking-tight text-slate-50">Sign in</h2>
+              <p className="text-slate-300">
                 Enter your credentials to access the platform
               </p>
             </div>
@@ -106,9 +107,9 @@ export default function LoginPage() {
             <LoginForm />
             
             <div className="mt-6 text-center">
-              <p className="text-sm text-gray-300">
+              <p className="text-sm text-slate-300">
                 Don't have an account?{" "}
-                <Link href="/register" className="text-blue-400 hover:underline font-medium">
+                <Link href="/register" className="font-semibold text-cyan-300 underline-offset-4 hover:text-cyan-200 hover:underline">
                   Create an account
                 </Link>
               </p>

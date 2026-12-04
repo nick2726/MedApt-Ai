@@ -11,9 +11,6 @@ import io
 import os
 from typing import Any
 
-import numpy as np
-from PIL import Image, UnidentifiedImageError
-
 
 MIN_DIMENSION = 128
 MIN_SHARPNESS = 8.0
@@ -31,6 +28,9 @@ def _check(status: str) -> str:
 
 def evaluate_scan_quality(image_file) -> dict[str, Any]:
     """Evaluate technical usability before inference and reset the file pointer."""
+    import numpy as np
+    from PIL import Image, UnidentifiedImageError
+
     declared_size = int(getattr(image_file, 'size', 0) or 0)
     if declared_size > MAX_UPLOAD_BYTES:
         try:

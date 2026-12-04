@@ -13,17 +13,12 @@ interface FeatureCardProps {
 }
 
 const FeatureCard: React.FC<FeatureCardProps> = ({ title, description, icon }) => (
-  <div className="relative p-px rounded-xl overflow-hidden group">
-    {/* Gradient Border Effect */}
-    <div className="absolute inset-0 bg-gradient-to-br from-cyan-400 to-blue-600 blur opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-    
-    <div className="relative h-full bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-lg transition-all transform group-hover:-translate-y-1">
-      <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/50 rounded-full flex items-center justify-center mb-6 transition-transform group-hover:scale-110">
-        {icon}
-      </div>
-      <h3 className="text-2xl font-bold mb-2 text-gray-900 dark:text-white">{title}</h3>
-      <p className="text-gray-600 dark:text-gray-400">{description}</p>
+  <div className="group relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-7 shadow-xl shadow-slate-950/20 transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/50">
+    <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-400/10 ring-1 ring-cyan-300/20 transition-transform group-hover:scale-105">
+      {icon}
     </div>
+    <h3 className="mb-2 text-xl font-bold text-slate-100">{title}</h3>
+    <p className="text-[15px] leading-7 text-slate-300">{description}</p>
   </div>
 );
 
@@ -56,22 +51,23 @@ export default function Home() {
         }}
       />
       
-      <div className="bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
+      <div className="bg-slate-950 text-slate-100">
         {/* Hero Section */}
-        <section className="relative overflow-hidden py-20 md:py-32 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+        <section className="relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-br from-slate-950 via-slate-900 to-[#0b2538] py-20 md:py-28">
           <div className="relative max-w-7xl mx-auto px-4">
             <div className="grid md:grid-cols-2 gap-16 items-center">
               <div className="order-2 md:order-1">
-                <h1 className="text-4xl md:text-6xl font-extrabold mb-6 leading-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-teal-500 dark:from-blue-400 dark:to-teal-300 animate-fade-in-up">
+                <p className="eyebrow mb-4">Clinician-centered decision support</p>
+                <h1 className="mb-6 max-w-2xl text-4xl font-bold leading-tight tracking-tight text-slate-50 md:text-6xl">
                   AI-Powered Chest X-Ray Analysis
                 </h1>
-                <p className="text-xl text-gray-700 dark:text-gray-300 mb-8 max-w-lg animate-fade-in-up delay-200">
-                  Empower clinicians with our advanced clinical decision support system for faster and more accurate diagnostics.
+                <p className="mb-8 max-w-xl text-lg leading-8 text-slate-300 md:text-xl animate-fade-in-up delay-200">
+                  Review chest X-rays with structured context, explicit uncertainty, and clinician-controlled next steps.
                 </p>
                 <div className="flex flex-wrap gap-4 animate-fade-in-up delay-400">
                   <Link 
                     href={isAuthenticatedUser ? "/analyze" : "/login"}
-                    className="inline-flex items-center px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+                    className="primary-action px-7 py-3.5 focus:ring-2 focus:ring-cyan-300/60"
                     aria-label={isAuthenticatedUser ? "Analyze X-Ray" : "Login to Start"}
                   >
                     {isAuthenticatedUser ? "Analyze X-Ray" : "Login to Start"}
@@ -79,7 +75,7 @@ export default function Home() {
                   </Link>
                   <Link 
                     href="/about" 
-                    className="inline-flex items-center px-8 py-4 bg-teal-100 dark:bg-teal-800 text-teal-700 dark:text-teal-200 font-semibold rounded-xl transition-all hover:bg-teal-200 dark:hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-opacity-50"
+                    className="inline-flex items-center rounded-xl border border-slate-700 bg-slate-800/80 px-7 py-3.5 font-semibold text-slate-100 transition-all hover:border-cyan-400/50 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-300/60"
                     aria-label="Learn More"
                   >
                     Learn More
@@ -88,8 +84,8 @@ export default function Home() {
               </div>
               <div className="order-1 md:order-2 flex justify-center items-center">
                 {/* Improved Image Background */}
-                <div className="relative p-6 bg-gradient-to-br from-blue-700 to-gray-900 rounded-3xl shadow-2xl transition-transform duration-500 hover:scale-105">
-                  <div className="relative border-4 border-white border-opacity-20 rounded-2xl overflow-hidden">
+                <div className="relative rounded-3xl border border-cyan-300/20 bg-gradient-to-br from-cyan-500/20 via-slate-800 to-slate-950 p-3 shadow-2xl shadow-cyan-950/40 transition-transform duration-500 hover:scale-[1.02] md:p-5">
+                  <div className="relative overflow-hidden rounded-2xl border border-white/15">
                     <img 
                       src="/ai_image.jpg" 
                       alt="X-Ray Analysis - AI-powered medical illustration" 
@@ -106,13 +102,13 @@ export default function Home() {
         </section>
 
         {/* Features Section */}
-        <section className="py-20 px-4 bg-gray-50 dark:bg-gray-800">
+        <section className="border-b border-slate-800/80 bg-slate-900/60 px-4 py-20">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-4xl md:text-5xl font-extrabold text-blue-800 dark:text-blue-300 mb-4" id="features">
+              <h2 className="mb-4 text-3xl font-bold tracking-tight text-slate-50 md:text-4xl" id="features">
                 Key Features
               </h2>
-              <p className="text-lg md:text-xl font-bold text-gray-800 dark:text-gray-300 max-w-3xl mx-auto">
+              <p className="mx-auto max-w-3xl text-base leading-7 text-slate-300 md:text-lg">
                 Our AI-powered system provides essential tools for modern radiology, blending accuracy with efficiency.
               </p>
             </div>
@@ -138,12 +134,12 @@ export default function Home() {
         </section>
 
         {/* Call to Action */}
-        <section className="py-20 px-4">
-          <div className="max-w-7xl mx-auto bg-gradient-to-br from-blue-600 to-teal-500 rounded-3xl p-10 md:p-16 shadow-2xl text-center">
+        <section className="bg-slate-950 px-4 py-20">
+          <div className="mx-auto max-w-7xl rounded-3xl border border-cyan-300/20 bg-gradient-to-br from-cyan-600 via-blue-700 to-slate-900 p-10 text-center shadow-2xl shadow-cyan-950/30 md:p-16">
             <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
               Ready to revolutionize your workflow? 🚀
             </h2>
-            <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-8">
+            <p className="mx-auto mb-8 max-w-2xl text-lg leading-8 text-blue-50">
               Join the growing number of healthcare professionals using our AI-assisted platform for enhanced diagnostics.
             </p>
             <Link

@@ -51,6 +51,11 @@ export async function multimodalDiagnose(params: { image?: File; vitals: Patient
     body: form,
     formData: true,
     requiresAuth: true,
+    // Model loading and first-time TensorFlow initialization can exceed the
+    // generic API timeout. Do not retry this expensive request automatically,
+    // because retries would start duplicate inference jobs.
+    timeout: 120000,
+    retries: 0,
   });
   if (res.error) throw res.error;
   return res.data as AnalysisResult;

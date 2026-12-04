@@ -35,7 +35,10 @@ def api_info(request):
                 'profile': '/auth/profile/'
             },
             'api': {
-                'upload_scan': '/api/upload-scan'
+                'upload_scan': '/api/upload-scan',
+                'review_queue': '/api/review-queue',
+                'review_workflow': '/api/review-queue/<analysis-id>/workflow',
+                'integration_status': '/api/integrations/status',
             }
         }
     })

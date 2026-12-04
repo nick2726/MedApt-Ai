@@ -7,7 +7,14 @@ import { ArrowLeft, Download, Info, ShieldAlert } from 'lucide-react';
 import jsPDF from 'jspdf';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import HeatmapViewer from '@/components/ui/HeatmapViewer';
+import FindingEvidenceExplorer from '@/components/ui/FindingEvidenceExplorer';
 import AssistancePreferences from '@/components/ui/AssistancePreferences';
+import AdaptiveAssistancePanel from '@/components/ui/AdaptiveAssistancePanel';
+import ClinicalCopilot from '@/components/ui/ClinicalCopilot';
+import ExplainabilityPanel from '@/components/ui/ExplainabilityPanel';
+import ControlledToolPanel from '@/components/ui/ControlledToolPanel';
+import TrustCenterPanel from '@/components/ui/TrustCenterPanel';
+import IntegrationStatusPanel from '@/components/ui/IntegrationStatusPanel';
 import { AssistanceContext, DEFAULT_ASSISTANCE_CONTEXT, NormalizedAnalysisResult } from '@/types';
 import { contextFromStorage, normalizeAnalysisResult } from '@/utils/analysisAdapter';
 import { apiRequest } from '@/utils/apiClient';
@@ -201,7 +208,7 @@ export default function ResultPage() {
         </div>
 
         <div className="grid gap-8 md:grid-cols-2">
-          <div><h2 className="mb-4 text-xl font-semibold">X-Ray image</h2><HeatmapViewer originalImageUrl={originalImageUrl} heatmapUrl={result.localization.heatmapUrl} className="aspect-square w-full" /><p className="mt-2 text-sm text-gray-500">{result.localization.status === 'available' ? 'Model-provided localization available.' : 'Localization unavailable; no synthetic overlay is generated.'}</p></div>
+          <div><h2 className="mb-4 text-xl font-semibold">X-Ray image</h2><HeatmapViewer originalImageUrl={originalImageUrl} heatmapUrl={result.localization.heatmapUrl} regions={result.localization.regions} className="aspect-square w-full" /><p className="mt-2 text-sm text-gray-500">{result.localization.status === 'available' ? 'Model-provided localization available.' : 'Localization unavailable; no synthetic overlay is generated.'}</p></div>
           <div className="space-y-5">
             {top ? <div className="rounded-xl bg-white p-6 shadow-lg dark:bg-gray-800"><div className="flex items-start gap-3"><ShieldAlert className="mt-1 h-6 w-6 text-blue-500" /><div><h2 className="text-2xl font-bold">{top.label}</h2><p className="mt-1 text-sm text-gray-500">{scoreLabel(top.scoreType)} · {top.source || 'unknown source'}</p></div></div><div className="mt-5"><div className="flex justify-between text-sm"><span>Returned score</span><strong>{Math.round(top.confidence * 100)}%</strong></div><div className="mt-2 h-2 rounded-full bg-gray-200 dark:bg-gray-700"><div className="h-2 rounded-full bg-blue-600" style={{ width: `${top.confidence * 100}%` }} /></div></div></div> : <div className="rounded-lg border p-4">No prediction was returned.</div>}
             <QualityStatus result={result} />
@@ -210,9 +217,17 @@ export default function ResultPage() {
 
         <div className="mt-8 rounded-xl bg-white p-6 shadow-lg dark:bg-gray-800">
           {currentMode === 'quick' && <div><h2 className="text-xl font-semibold">Quick view</h2><p className="mt-2 text-gray-600 dark:text-gray-300">Review the returned top signal, score type, scan-quality status, and whether localization is available before making an independent clinical assessment.</p></div>}
-          {currentMode === 'evidence' && <div><h2 className="text-xl font-semibold">Evidence view</h2><p className="mt-2 text-sm text-gray-500">Evidence retrieval is unavailable. This is a product capability limitation, not evidence that no medical literature exists.</p><div className="mt-4 space-y-3">{result.predictions.map((prediction) => <div key={`image-${prediction.label}`} className="flex flex-wrap justify-between gap-2 border-b pb-3"><span className="font-medium">Image model: {prediction.label}</span><span className="text-sm text-gray-500">{Math.round(prediction.confidence * 100)}% · {scoreLabel(prediction.scoreType)}</span></div>)}{result.clinicalHeuristicPredictions.map((prediction) => <div key={`heuristic-${prediction.label}`} className="flex flex-wrap justify-between gap-2 border-b border-dashed pb-3"><span className="font-medium">Clinical heuristic: {prediction.label}</span><span className="text-sm text-gray-500">{Math.round(prediction.confidence * 100)}% · heuristic score</span></div>)}</div><p className="mt-4 text-sm">Model: {result.modelName} · Version: {result.modelVersion}</p></div>}
+          {currentMode === 'evidence' && <div><h2 className="text-xl font-semibold">Evidence view</h2><p className="mt-2 text-gray-600 dark:text-gray-300">Select a returned finding below to inspect its provenance, score type, available citations, missing context, and unresolved limitations.</p></div>}
           {currentMode === 'explain' && <div><h2 className="text-xl font-semibold">Explain view</h2><p className="mt-2 text-gray-600 dark:text-gray-300">This presentation is configured for <strong>{context.clinicalTask.replace('_', ' ')}</strong> in a <strong>{context.clinicalSetting}</strong> setting with <strong>{context.urgency}</strong> urgency. These preferences change explanation detail only; they do not alter the analysis.</p><div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm dark:border-blue-900 dark:bg-blue-950/30"><div className="flex gap-2"><Info className="h-5 w-5 shrink-0" />{result.sourceNotes.map((note) => <span key={note}>{note}</span>)}</div></div></div>}
+          <AdaptiveAssistancePanel context={context} />
         </div>
+
+        {currentMode === 'explain' && <ExplainabilityPanel result={result} />}
+        {currentMode === 'evidence' && <div className="mt-8"><FindingEvidenceExplorer result={result} /></div>}
+        <ClinicalCopilot result={result} />
+        <ControlledToolPanel result={result} />
+        <IntegrationStatusPanel />
+        <TrustCenterPanel result={result} />
 
         <section className="mt-8 rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950/30" aria-labelledby="human-review-title">
           <h2 id="human-review-title" className="font-semibold">Human review and final decision</h2>

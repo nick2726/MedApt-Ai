@@ -34,9 +34,22 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
 }
 
-async function ensureCsrfCookie(): Promise<void> {
-  if (readCookie('csrftoken')) return;
-  await fetch(`${API_BASE_URL}/auth/csrf/`, { credentials: 'include' });
+async function ensureCsrfCookie(): Promise<string | null> {
+  const existingToken = readCookie('csrftoken');
+  if (existingToken) return existingToken;
+
+  const response = await fetch(`${API_BASE_URL}/auth/csrf/`, { credentials: 'include' });
+  if (!response.ok) return null;
+
+  // Return the token from the response as a fallback for local setups where
+  // the API uses 127.0.0.1 and the frontend uses localhost, making the cookie
+  // unreadable from the frontend origin even though it is sent to the API.
+  try {
+    const data = await response.json();
+    return typeof data?.csrfToken === 'string' ? data.csrfToken : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiResponse<T>> {
@@ -72,25 +85,26 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
   let response = null;
   
   while (currentRetry <= retries) {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     try {
       // Create AbortController for timeout if no signal was provided
       let localAbortController: AbortController | null = null;
       let effectiveSignal = signal;
-      
+
       if (!signal) {
         localAbortController = new AbortController();
         effectiveSignal = localAbortController.signal;
-        
-        // Setup timeout
-        setTimeout(() => {
-          if (localAbortController) localAbortController.abort();
+
+        // Setup timeout and retain the handle so completed requests do not
+        // leave an abort callback running in the background.
+        timeoutId = setTimeout(() => {
+          localAbortController?.abort();
         }, timeout);
       }
       
       const effectiveHeaders = new Headers(headers);
       if (method !== 'GET') {
-        await ensureCsrfCookie();
-        const csrfToken = readCookie('csrftoken');
+        const csrfToken = await ensureCsrfCookie();
         if (csrfToken) effectiveHeaders.set('X-CSRFToken', csrfToken);
       }
 
@@ -139,15 +153,21 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
           loading: false
         };
       } else {
-        // Handle error with status code
-        let errorData;
+        // Handle error with status code. Some gateways return plain text or an
+        // empty body, so preserve those responses for the normalizer instead of
+        // throwing while trying to read JSON.
+        let errorData: unknown;
         try {
-          errorData = await response.json();
-        } catch (e) {
-          errorData = { message: 'Unknown error occurred' };
+          const contentType = response.headers.get('content-type') || '';
+          errorData = contentType.includes('application/json')
+            ? await response.json()
+            : await response.text();
+        } catch {
+          errorData = undefined;
         }
-        
-        // Create appropriate error based on status code
+
+        // Create appropriate error based on status code. This function is
+        // intentionally defensive because error responses are not trusted input.
         const error = createErrorFromApiResponse(response.status, errorData);
         
         // Log the error with our formatter
@@ -232,7 +252,7 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
         loading: false
       };
     } finally {
-      // Nothing to clean up here as AbortController timers are handled via setTimeout
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
     }
   }
   

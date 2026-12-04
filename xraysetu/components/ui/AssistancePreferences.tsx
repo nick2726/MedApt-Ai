@@ -82,7 +82,7 @@ function SelectField<T extends string>({
 
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium mb-1">
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-slate-200">
         {label}
       </label>
       <select
@@ -90,7 +90,7 @@ function SelectField<T extends string>({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value as T)}
-        className="w-full rounded-md border border-gray-300 bg-white p-2.5 text-sm dark:border-gray-600 dark:bg-gray-700"
+        className="field-control appearance-none p-2.5 text-sm text-slate-100"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -98,7 +98,7 @@ function SelectField<T extends string>({
           </option>
         ))}
       </select>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{selected?.description}</p>
+      <p className="mt-2 text-xs leading-5 text-slate-300">{selected?.description}</p>
     </div>
   );
 }
@@ -114,15 +114,15 @@ export default function AssistancePreferences({
   };
 
   return (
-    <section className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-5 dark:border-indigo-900 dark:bg-indigo-950/30" aria-labelledby="assistance-preferences-title">
+    <section className="surface-card border-cyan-900/70 bg-cyan-950/20 p-5" aria-labelledby="assistance-preferences-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <Settings2 className="mt-0.5 h-5 w-5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+          <Settings2 className="mt-0.5 h-5 w-5 text-cyan-300" aria-hidden="true" />
           <div>
-            <h3 id="assistance-preferences-title" className="text-lg font-semibold text-indigo-950 dark:text-indigo-100">
+            <h3 id="assistance-preferences-title" className="text-lg font-semibold text-slate-100">
               Assistance preferences
             </h3>
-            <p className="mt-1 max-w-3xl text-sm text-indigo-900/80 dark:text-indigo-200/80">
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-300">
               These settings change how the result is presented. They do not change the underlying model analysis or assume anything about your expertise.
             </p>
           </div>
@@ -131,7 +131,7 @@ export default function AssistancePreferences({
           type="button"
           onClick={() => onChange({ ...DEFAULT_ASSISTANCE_CONTEXT })}
           disabled={disabled}
-          className="inline-flex items-center gap-1 rounded-md border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-800 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-900/50"
+          className="inline-flex items-center gap-1 rounded-xl border border-cyan-700/70 px-3 py-2 text-sm font-semibold text-cyan-200 transition-colors hover:bg-cyan-900/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Reset defaults

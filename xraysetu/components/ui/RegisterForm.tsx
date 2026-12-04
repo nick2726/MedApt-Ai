@@ -169,13 +169,13 @@ const RegisterForm = () => {
         <div>          <div className="mb-1">
             <label 
               htmlFor="username" 
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              className="mb-2 block text-sm font-semibold text-slate-200"
             >
               Username
             </label>
             <div className="relative rounded-md shadow-sm">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <User className="h-5 w-5 text-gray-400" />
+                <User className="h-5 w-5 text-slate-400" />
               </div>
               <input
                 id="username"
@@ -184,16 +184,16 @@ const RegisterForm = () => {
                 required
                 value={formData.username}
                 onChange={handleChange}
-                className={`block w-full pl-10 pr-3 py-3 border ${
-                  hasFieldError('username') ? 'border-red-500' : 
-                  displayError ? 'border-red-300' : 'border-gray-300'
-                } rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-white`}
+                className={`field-control block pl-10 ${
+                  hasFieldError('username') ? 'border-red-400' :
+                  displayError ? 'border-red-300' : ''
+                }`}
                 aria-invalid={hasFieldError('username')}
                 aria-describedby={hasFieldError('username') ? "username-error" : undefined}
               />
             </div>
             {hasFieldError('username') && (
-              <p id="username-error" className="mt-1 text-sm text-red-600 dark:text-red-400 font-medium">{getFieldErrorMessage('username')}</p>
+              <p id="username-error" className="mt-1 text-sm font-medium text-red-300">{getFieldErrorMessage('username')}</p>
             )}
           </div>
         </div>
@@ -203,13 +203,13 @@ const RegisterForm = () => {
           <div className="mb-1">
             <label 
               htmlFor="email" 
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              className="mb-2 block text-sm font-semibold text-slate-200"
             >
               Email
             </label>
             <div className="relative rounded-md shadow-sm">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Mail className="h-5 w-5 text-gray-400" />
+                <Mail className="h-5 w-5 text-slate-400" />
               </div>
               <input
                 id="email"
@@ -218,14 +218,14 @@ const RegisterForm = () => {
                 required
                 value={formData.email}
                 onChange={handleChange}
-                className={`block w-full pl-10 pr-3 py-3 border ${
-                  hasFieldError('email') ? 'border-red-500' : 
-                  displayError ? 'border-red-300' : 'border-gray-300'
-                } rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-white`}
+                className={`field-control block pl-10 ${
+                  hasFieldError('email') ? 'border-red-400' :
+                  displayError ? 'border-red-300' : ''
+                }`}
               />
             </div>
             {hasFieldError('email') && (
-              <p className="mt-1 text-xs text-red-600 dark:text-red-400">{getFieldErrorMessage('email')}</p>
+              <p className="mt-1 text-xs text-red-300">{getFieldErrorMessage('email')}</p>
             )}
           </div>
         </div>
@@ -235,13 +235,13 @@ const RegisterForm = () => {
           <div className="mb-1">
             <label 
               htmlFor="password" 
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              className="mb-2 block text-sm font-semibold text-slate-200"
             >
               Password
             </label>
             <div className="relative rounded-md shadow-sm">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Key className="h-5 w-5 text-gray-400" />
+                <Key className="h-5 w-5 text-slate-400" />
               </div>
               <input
                 id="password"
@@ -250,14 +250,14 @@ const RegisterForm = () => {
                 required
                 value={formData.password}
                 onChange={handleChange}
-                className={`block w-full pl-10 pr-3 py-3 border ${
-                  hasFieldError('password') ? 'border-red-500' : 
-                  displayError ? 'border-red-300' : 'border-gray-300'
-                } rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-white`}
+                className={`field-control block pl-10 ${
+                  hasFieldError('password') ? 'border-red-400' :
+                  displayError ? 'border-red-300' : ''
+                }`}
               />
             </div>
             {hasFieldError('password') && (
-              <p className="mt-1 text-xs text-red-600 dark:text-red-400">{getFieldErrorMessage('password')}</p>
+              <p className="mt-1 text-xs text-red-300">{getFieldErrorMessage('password')}</p>
             )}
           </div>
         </div>
@@ -267,13 +267,13 @@ const RegisterForm = () => {
           <div className="mb-1">
             <label 
               htmlFor="confirmPassword" 
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+              className="mb-2 block text-sm font-semibold text-slate-200"
             >
               Confirm Password
             </label>
             <div className="relative rounded-md shadow-sm">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Key className="h-5 w-5 text-gray-400" />
+                <Key className="h-5 w-5 text-slate-400" />
               </div>
               <input
                 id="confirmPassword"
@@ -282,18 +282,20 @@ const RegisterForm = () => {
                 required
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                className={`block w-full pl-10 pr-3 py-3 border ${
-                  displayError ? 'border-red-300' : 'border-gray-300'
-                } rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-white`}
+                className={`field-control block pl-10 ${
+                  displayError ? 'border-red-300' : ''
+                }`}
               />
             </div>
           </div>
-        </div>        {/* Display general errors or field-specific error summary */}
+        </div>
+
+        {/* Display general errors or field-specific error summary */}
         {displayError && (
-          <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
-            <p className="text-sm font-medium text-red-600 dark:text-red-400">{displayError}</p>
+          <div className="rounded-xl border border-red-800/80 bg-red-950/35 p-4">
+            <p className="text-sm font-medium text-red-200">{displayError}</p>
             {Object.keys(fieldErrors).length > 0 && (
-              <ul className="mt-2 text-sm text-red-600 dark:text-red-400 list-disc list-inside">
+              <ul className="mt-2 list-inside list-disc text-sm text-red-300">
                 {Object.entries(fieldErrors).map(([field, message]) => (
                   <li key={field}>{field}: {message}</li>
                 ))}
@@ -306,7 +308,7 @@ const RegisterForm = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="group relative w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 transition-colors"
+            className="primary-action w-full disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isLoading ? (
               <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

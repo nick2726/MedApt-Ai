@@ -8,6 +8,7 @@ MedAdapt AI is a clinician-centered clinical decision-support prototype for ches
 
 - Secure clinician authentication using HttpOnly access and refresh cookies.
 - CSRF protection, refresh-token rotation, and refresh-token blacklisting.
+- Optional Google OAuth sign-in with server-side identity-token verification and the same HttpOnly session cookies.
 - Chest X-ray upload with server-side image validation and technical quality checks.
 - Explicit analysis states: `complete`, `needs_review`, `quality_failed`, `indeterminate`, `finalized`, `unavailable`, `error`, and `invalid_input`.
 - Context-aware presentation preferences for task, urgency, clinical setting, explanation depth, and evidence detail.
@@ -107,6 +108,16 @@ Important backend settings include:
 - `XRAY_MAX_PIXEL_COUNT`
 
 The frontend uses `NEXT_PUBLIC_API_URL`. Set it to the deployed Django API URL for live mode. A URL containing `demo` intentionally enables the labelled deterministic demo adapter.
+
+### Google sign-in
+
+Google sign-in is optional and disabled until the backend is configured. In Google Cloud Console, create an OAuth 2.0 Web application client and add the exact backend callback URL to **Authorized redirect URIs**:
+
+```text
+http://localhost:8000/auth/google/callback/
+```
+
+Then set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and `FRONTEND_URL` in the backend environment. The frontend button starts the server-side OAuth flow; Google tokens are verified by Django and are never stored in browser storage. For production, use HTTPS URLs, a production-specific client, exact origin allowlists, and a secret manager.
 
 ## Verification
 

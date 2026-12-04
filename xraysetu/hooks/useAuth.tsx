@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import { apiRequest } from '@/utils/apiClient';
 import { mockLogin, mockRegister } from '@/utils/mockService';
 import { isDemoMode } from '@/lib/config';
-import { isValidationError, ValidationError } from '@/utils/errorHandling';
+import {
+  getUserFriendlyErrorMessage,
+  isValidationError,
+} from '@/utils/errorHandling';
 
 interface User {
   id?: string;
@@ -158,7 +161,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (response.error) {
         console.log('[Auth Hook] Login error:', response.error);
-        setError(response.error.message || 'Login failed');
+        setError(getUserFriendlyErrorMessage(response.error));
         return false;
       }
 
@@ -176,7 +179,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
     } catch (error) {
       console.error('[Auth Hook] Login error:', error);
-      setError('Network error. Please check your connection and try again.');
+      setError(
+        error instanceof Error
+          ? getUserFriendlyErrorMessage(error)
+          : 'Network error. Please check your connection and try again.'
+      );
       return false;
     } finally {
       setLoading(false);
@@ -226,26 +233,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         endpoint: '/auth/signup/',
         method: 'POST',
         body: { username, email, password },
-        requiresAuth: false
-      });      if (response.error) {      // Check if this is a validation error with detailed field errors
+        requiresAuth: false,
+      });
+
+      if (response.error) {
         if (isValidationError(response.error)) {
-          // Format field errors into a readable message
+          // Keep the field names in the message so the existing form can show
+          // inline errors, while the normalizer guarantees every value is a string.
           const fieldErrors = Object.entries(response.error.fields)
             .map(([field, message]) => `${field}: ${message}`)
             .join('\n');
-          
-          // Specifically handle username already exists error with a more user-friendly message
-          if (response.error.fields.username && 
-              typeof response.error.fields.username === 'string' &&
-              response.error.fields.username.toLowerCase().includes('already exists')) {
-            setError(`Username is already taken\nusername: ${response.error.fields.username}`);
-          } else {
-            // Create a more structured error message that can be parsed by the form component
-            setError(`${response.error.message || 'Validation failed'}\n${fieldErrors}`);
-          }
+          const message = getUserFriendlyErrorMessage(response.error);
+          setError(fieldErrors ? `${message}\n${fieldErrors}` : message);
         } else {
-          // Use the error message directly
-          setError(response.error.message || 'Registration failed');
+          setError(getUserFriendlyErrorMessage(response.error));
         }
         return false;
       }
@@ -270,7 +271,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
     } catch (error) {
       console.error('Registration error:', error);
-      setError('Network error. Please check your connection and try again.');
+      setError(
+        error instanceof Error
+          ? getUserFriendlyErrorMessage(error)
+          : 'Network error. Please check your connection and try again.'
+      );
       return false;
     } finally {
       setLoading(false);

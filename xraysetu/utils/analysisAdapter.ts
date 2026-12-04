@@ -3,6 +3,7 @@ import {
   AnalysisResult,
   AnalysisStatus,
   AssistanceContext,
+  EvidenceCitation,
   DEFAULT_ASSISTANCE_CONTEXT,
   NormalizedAnalysisResult,
   Prediction,
@@ -148,7 +149,7 @@ export function normalizeAnalysisResult(input: AnalysisResult | Record<string, a
     limitations,
     evidence: {
       status: evidence.status === 'available' ? 'available' : 'unavailable',
-      citations: Array.isArray(evidence.citations) ? evidence.citations.filter(isRecord) as Array<Record<string, string>> : [],
+      citations: Array.isArray(evidence.citations) ? evidence.citations.filter(isRecord) as EvidenceCitation[] : [],
       message: typeof evidence.message === 'string' ? evidence.message : 'Evidence retrieval is unavailable; no traceable external evidence provider returned citations.',
     },
     sourceNotes: [

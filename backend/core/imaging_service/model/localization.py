@@ -4,10 +4,6 @@ import base64
 import io
 import logging
 
-import numpy as np
-from PIL import Image
-import tensorflow as tf
-
 from .model_predict import _prepare_image
 
 logger = logging.getLogger(__name__)
@@ -35,6 +31,17 @@ def _last_convolutional_layer(model):
 
 def generate_grad_cam(image_file, model):
     """Return model-derived localization or an explicit unavailable result."""
+    try:
+        import numpy as np
+        import tensorflow as tf
+        from PIL import Image
+    except Exception:
+        logger.exception('ML runtime unavailable; localization is unavailable')
+        return {
+            'status': 'unavailable',
+            'source': 'unknown',
+            'reason': 'The TensorFlow runtime is unavailable on this server.',
+        }
     layer = _last_convolutional_layer(model)
     if layer is None:
         return {

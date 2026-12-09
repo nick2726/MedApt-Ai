@@ -1,171 +1,221 @@
-# MedAdapt AI
+# MedAdapt AI — Adaptive Clinical Imaging Decision Support
 
-MedAdapt AI is a clinician-centered clinical decision-support prototype for chest X-ray analysis. It combines a Next.js web interface with a Django REST API, a bundled TensorFlow model, technical image-quality screening, explicit uncertainty states, model-derived Grad-CAM localization, and auditable clinician review actions.
+[![CI](https://github.com/nick2726/Techgium/actions/workflows/ci.yml/badge.svg)](https://github.com/nick2726/Techgium/actions/workflows/ci.yml)
+![Stack](https://img.shields.io/badge/Stack-Next.js%2015%20%7C%20Django%205.2%20%7C%20PostgreSQL%2016-2563EB)
+![Status](https://img.shields.io/badge/Scope-Non--Clinical%20Research%20Prototype-b45309)
 
-> **Clinical safety notice**: MedAdapt AI is a research and demonstration system, not a medical device or a substitute for professional judgment. It must not be used as the sole basis for diagnosis, treatment, triage, or patient-management decisions. The bundled model is not presented as clinically validated, calibrated, or suitable for deployment without appropriate institutional review and validation.
+MedAdapt AI is an adaptive chest-radiograph decision-support research platform built for the **10th Edition TECHgium** challenge. It decouples **immutable imaging model findings, uncertainty, and safety boundaries** from **context-adaptive clinical presentation**, combining a Next.js 15 TypeScript workstation (`xraysetu/`), a Django 5.2 DRF backend (`backend/core/`), pre-inference scan quality screening, MC Dropout uncertainty abstention, multi-method explainability, citation-verified hybrid RAG, immutable SHA-256 audit chains, and a controlled 4-condition Human-AI study workspace.
 
-## Capabilities
+> **Clinical Safety & Research Disclosure:** MedAdapt AI is an unvalidated academic/hackathon research prototype (`clinical_validation_status: unvalidated_research_prototype`, `training_provenance_status: unknown_bundled_artifact`). It is **not** a cleared medical device (FDA, CE, or CDSCO), does **not** certify HIPAA/GDPR/DPDP clinical compliance, and **must not** be used for standalone diagnosis, triage, or clinical care.
 
-- Secure clinician authentication using HttpOnly access and refresh cookies.
-- CSRF protection, refresh-token rotation, and refresh-token blacklisting.
-- Optional Google OAuth sign-in with server-side identity-token verification and the same HttpOnly session cookies.
-- Chest X-ray upload with server-side image validation and technical quality checks.
-- Explicit analysis states: `complete`, `needs_review`, `quality_failed`, `indeterminate`, `finalized`, `unavailable`, `error`, and `invalid_input`.
-- Context-aware presentation preferences for task, urgency, clinical setting, explanation depth, and evidence detail.
-- Separate image-model output and clinical heuristic output with score provenance.
-- Uncalibrated model scores are labelled explicitly; no unsupported clinical probabilities are shown.
-- Model-derived Grad-CAM localization when the loaded model supports it; otherwise localization is explicitly unavailable.
-- Clinician question, acceptance, rejection, correction, finalization, and quality-override actions.
-- Append-only, hash-chained audit events with payload minimization and tamper verification.
-- Evaluation infrastructure for labelled patient-level data, calibration, subgroup analysis, override rate, and human-AI agreement.
-- Clearly labelled deterministic demo fixtures that never silently replace live inference failures.
+---
 
-## Repository layout
+## Table of Contents
 
-```text
-.
-├── backend/
-│   ├── core/
-│   │   ├── auth_service/           # User accounts and cookie authentication
-│   │   ├── imaging_service/        # Upload, quality, inference, review, and audit APIs
-│   │   ├── model/                  # Bundled model artifact and inference helpers
-│   │   ├── *_PROTOCOL.md           # Clinical and human-AI evaluation protocols
-│   │   ├── MODEL_CARD.md           # Model scope and lifecycle documentation
-│   │   ├── SECURITY_DEPLOYMENT.md  # Security and deployment checklist
-│   │   ├── manage.py
-│   │   └── requirements.txt
-│   └── .gitignore
-├── xraysetu/                       # Next.js frontend source
-│   ├── app/                        # Routes and pages
-│   ├── components/                 # Reusable UI components
-│   ├── hooks/                      # Authentication and application hooks
-│   ├── public/                     # Static assets and PWA metadata
-│   ├── utils/                      # API, demo, and analysis adapters
-│   ├── types/                      # Shared TypeScript types
-│   └── package.json
-├── README.md
-└── .gitignore
+- [Core Capabilities](#core-capabilities)
+- [System Architecture](#system-architecture)
+- [Repository Structure](#repository-structure)
+- [Technology Stack](#technology-stack)
+- [Getting Started](#getting-started)
+  - [Option 1: Docker Compose (Recommended)](#option-1-docker-compose-recommended)
+  - [Option 2: Local Development](#option-2-local-development)
+- [Environment Configuration](#environment-configuration)
+- [API & Route Surface](#api--route-surface)
+- [Verification, Tests & Measured Benchmarks](#verification-tests--measured-benchmarks)
+- [Known Limitations](#known-limitations)
+- [Documentation Index](#documentation-index)
+
+---
+
+## Core Capabilities
+
+| Pillar | What Is Implemented & Verified |
+|---|---|
+| **Adaptive Intelligence Engine** | Deterministic `policy-v3.0-deterministic` adapts density, explanation depth, section order, and terminology across `focused_review`, `detailed_review`, `teaching`, and `specialist_review` while keeping underlying model findings, uncertainty, and warnings invariant (`48 / 48` policy invariants passed). |
+| **Scan Quality Guardian** | 4-stage pre-inference checks for file integrity, dimensions, exposure/sharpness/clipping, and color/out-of-domain inputs before running the classifier. |
+| **Uncertainty & Abstention** | 12-pass MC Dropout predictive entropy with non-bypassable `uncertain_finding` and `quality_rejected` abstention states (`bundled-pneumonia-cnn-v1`, raw uncalibrated sigmoid). |
+| **Post-Hoc Explainable AI** | Model-derived Grad-CAM, Grad-CAM++, Occlusion, and Integrated Gradients (`localization.py`) with interactive viewer controls (zoom, contrast, brightness, polarity inversion, side-by-side comparison, keyboard shortcuts) and explicit segmentation disclaimers. |
+| **Grounded Hybrid RAG & Guardrails** | Allowlisted open-access medical corpus (`WHO`, `NICE`, `CDC`, `Fleischner`, `PMC`, `MedAdapt Protocol`) indexed via BM25 + deterministic dense vectors (`biomedical-hybrid-dense-v1`), RRF + multi-signal reranking, `corpus_vocab` OOD detection, zero-width/prompt-injection guardrails, and deterministic fallback explanations. |
+| **Human-in-the-Loop & Replay** | Clinician question, accept, reject, correction, and disagreement records persisted separately from immutable AI findings inside append-only SHA-256 hash-chained `AnalysisEvent` trails (`/dashboard/audit`). |
+| **4-Condition Human-AI Evaluation** | Blinded crossover study suite (`/dashboard/evaluation-study`) comparing `Human Only`, `AI Only`, `Static AI + Human`, `Adaptive w/o RAG`, and `Adaptive AI + Human` with SUS/NASA-TLX questionnaires, Wilson CIs, and exact McNemar statistics, integrated into `/dashboard/analytics`. |
+| **Isolated Interactive Demo** | Zero-signup synthetic fixture workspace (`/demo`) showcasing 8 guided safety and workflow scenarios cleanly isolated from live clinical research data. |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    UI["Next.js 15 App (xraysetu/)"] -->|HttpOnly JWT + CSRF + X-Request-ID| API["Django 5.2 DRF (backend/core/)"]
+    API --> AUTH["auth_service (HttpOnly Cookies, RBAC, Throttles)"]
+    API --> IMG["imaging_service (Quality Guardian -> CNN -> MC Dropout -> Abstain -> XAI)"]
+    IMG --> POL["ContextPolicyEngine (4 Presentation Modes)"]
+    IMG --> GRD["Guardrails (Input / Retrieval / Output Verification)"]
+    API --> RAG["knowledge_service (BM25 + Dense Vector RRF + Reranker)"]
+    API --> EVAL["research_eval (4-Condition Study & Benchmarks)"]
+    IMG & RAG & EVAL --> DB[("PostgreSQL 16 (Prod) / SQLite (Dev)")]
 ```
 
-The `xraysetu` directory is retained as a technical source path for compatibility with existing deployment and development tooling; the product name shown throughout the application is **MedAdapt AI**.
+---
 
-## Requirements
+## Repository Structure
 
-- Python 3.11 or newer supported by the pinned TensorFlow release.
-- Node.js 18 or newer and npm.
-- SQLite for local development, or PostgreSQL for deployment.
-- A supported production WSGI server and reverse proxy for Django deployment.
+```text
+├── .github/workflows/ci.yml   # Automated lint, typecheck, tests, build, security & secret scans
+├── backend/core/              # Django 5.2 DRF API, ML pipeline, hybrid RAG, migrations & benchmarks
+│   ├── auth_service/          # Custom user model, RBAC, Google OAuth, HttpOnly JWT + CSRF views
+│   ├── core/                  # Settings, env validation, structured JSON logging, health probes
+│   ├── imaging_service/       # Quality Guardian, CNN loader/predict, MC Dropout, XAI, copilot, MCP, replay
+│   ├── knowledge_service/     # Curated corpus ingestion, BM25 + dense vector hybrid search & reranking
+│   └── research_eval/         # Controlled Human-AI study engine & Phase 5 reproducible benchmarks
+├── xraysetu/                  # Next.js 15 TypeScript web application & workstation UI
+│   ├── app/                   # App Router pages (public landing, /demo, /dashboard/* clinical suite)
+│   ├── components/            # AppShell navigation, ClinicalCaseWorkspace, HeatmapViewer, UI primitives
+│   ├── hooks/                 # Cookie-verified auth state hook
+│   ├── lib/ & utils/          # API client (auto CSRF recovery), adapters, DICOM inspection, conflict utils
+│   └── public/                # Static brand & workstation visual assets
+├── docs/                      # Organized technical, safety, protocol, UX, phase & audit documentation
+│   ├── architecture/          # System, API, adaptive engine, RAG, XAI & deployment specs
+│   ├── ai-safety/             # Model cards, dataset card, guardrails & security audits
+│   ├── evaluation/            # Benchmarks, study protocols, stats & reproducibility guides
+│   ├── protocols/             # Clinical, fairness, human-AI study & deployment security checklists
+│   ├── ux/                    # Design system, component library, accessibility & UI audits
+│   ├── phases/                # Phase 1–5 implementation & verification records
+│   ├── hackathon/             # TECHgium alignment, competitive analysis, cost model & judge prep
+│   └── reports/               # Audits including FINAL_INDEPENDENT_JUDGE_REPORT.md
+├── scripts/                   # Local shell helper scripts (start-app.sh, start-dev.sh, stop-app.sh)
+├── docker-compose.yml         # PostgreSQL 16 + Django Gunicorn + Next.js standalone orchestration
+├── .env.example               # Top-level Compose environment template
+├── .gitattributes             # Cross-platform LF enforcement for shell/CI scripts & binary rules
+└── .gitignore                 # Guards secrets, SQLite DBs, local virtualenvs & build caches
+```
 
-## Local setup
+---
 
-### 1. Backend
+## Technology Stack
 
-From `backend/core`:
+- **Frontend (`xraysetu/`):** Next.js `15.3.1` (`output: 'standalone'`), React `19`, TypeScript `5`, Tailwind CSS `3`, Recharts, Lucide React, Vitest + React Testing Library, ESLint (`next/core-web-vitals`).
+- **Backend (`backend/core/`):** Python `3.11.6`, Django `5.2`, Django REST Framework `3.16`, SimpleJWT (HttpOnly cookie delivery + refresh rotation/blacklisting), TensorFlow `2.19.0`, Pydantic `2`, NumPy, scikit-learn, Pillow, WhiteNoise, Gunicorn.
+- **Database:** PostgreSQL 16 (`docker-compose.yml` / `DATABASE_URL`) or SQLite (`db.sqlite3` default when `DATABASE_URL` is omitted).
+
+---
+
+## Getting Started
+
+### Option 1: Docker Compose (Recommended)
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
+# Edit DJANGO_SECRET_KEY (>= 32 chars) and POSTGRES_PASSWORD in .env
+docker compose up --build
+```
+
+- **Frontend UI:** `http://localhost:3000`
+- **Backend API:** `http://localhost:8000` (auto-runs migrations, seeds the curated knowledge base, and exposes `/health/` and `/ready/` probes)
+
+> For HTTPS reverse-proxy production deployments, set `DJANGO_SECURE_SSL_REDIRECT=true` and `DJANGO_COOKIE_SECURE=true` with explicit production hosts/origins in `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and `CSRF_TRUSTED_ORIGINS`.
+
+### Option 2: Local Development
+
+**1. Backend (`backend/core`)**
+
+```powershell
+cd backend/core
+py -3.11 -m venv .venv311
+.\.venv311\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-$env:DJANGO_SECRET_KEY = "development-only-change-me"
+
+$env:DJANGO_SECRET_KEY = "development-only-change-me-at-least-32-chars"
 $env:DJANGO_DEBUG = "true"
 python manage.py migrate
+python manage.py seed_knowledge_base
 python manage.py runserver 127.0.0.1:8000
 ```
 
-On macOS/Linux, use `python3 -m venv .venv`, `source .venv/bin/activate`, and `python manage.py runserver`.
-
-### 2. Frontend
-
-In a second terminal, from `xraysetu`:
+**2. Frontend (`xraysetu`)**
 
 ```powershell
-npm install
+cd xraysetu
+npm ci
 Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open <http://localhost:3000>. The backend API is available at <http://127.0.0.1:8000>.
+Open `http://localhost:3000` (or `http://localhost:3000/demo` for the isolated zero-signup synthetic sandbox).
 
-## Environment configuration
+---
 
-Never commit real secrets, tokens, database credentials, patient data, or production environment files. Start from the example files:
+## Environment Configuration
 
-- `backend/core/.env.example`
-- `xraysetu/.env.example`
+Templates are provided at [`.env.example`](.env.example), [`backend/core/.env.example`](backend/core/.env.example), and [`xraysetu/.env.example`](xraysetu/.env.example). Never commit `.env` or `.env.local` files.
 
-Important backend settings include:
+| Variable | Scope | Purpose | Default / Example |
+|---|---|---|---|
+| `DJANGO_SECRET_KEY` | Backend | Cryptographic signing key (>= 32 chars in non-debug mode) | Required in non-debug |
+| `DJANGO_DEBUG` | Backend | Enables local debug behavior when `true` | `false` |
+| `DJANGO_SECURE_SSL_REDIRECT` | Backend | Enforces HTTPS redirects + HSTS headers when `true` | `true` (`false` in HTTP Compose) |
+| `DJANGO_COOKIE_SECURE` | Backend | Sets `Secure` attribute on auth/CSRF cookies | `true` (`false` in HTTP Compose) |
+| `DJANGO_ALLOWED_HOSTS` | Backend | Comma-separated allowed hostnames | `localhost,127.0.0.1,backend` |
+| `DATABASE_URL` | Backend | PostgreSQL connection URI (uses local SQLite if unset) | `postgresql://...@db:5432/medadapt_ai` |
+| `CORS_ALLOWED_ORIGINS` | Backend | Explicit browser origins permitted for credentialed CORS | `http://localhost:3000` |
+| `CSRF_TRUSTED_ORIGINS` | Backend | Explicit origins permitted for CSRF-protected writes | `http://localhost:3000` |
+| `RAG_ENABLED` / `MCP_ENABLED` | Backend | Fail-closed integration flags (disabled until configured) | `false` |
+| `NEXT_PUBLIC_API_URL` | Frontend | Backend API base URL used by `apiClient.ts` | `http://localhost:8000` |
 
-- `DJANGO_SECRET_KEY`
-- `DJANGO_DEBUG`
-- `DJANGO_ALLOWED_HOSTS`
-- `DATABASE_URL`
-- `CORS_ALLOWED_ORIGINS`
-- `CSRF_TRUSTED_ORIGINS`
-- `COOKIE_SAMESITE`
-- `COOKIE_DOMAIN`
-- `XRAY_MAX_UPLOAD_BYTES`
-- `XRAY_MAX_PIXEL_COUNT`
+---
 
-The frontend uses `NEXT_PUBLIC_API_URL`. Set it to the deployed Django API URL for live mode. A URL containing `demo` intentionally enables the labelled deterministic demo adapter.
+## API & Route Surface
 
-### Google sign-in
+- **Public UI Routes:** `/`, `/about`, `/contact`, `/demo`, `/login`, `/register`
+- **Authenticated Workspace Routes:** `/dashboard`, `/dashboard/analysis/new`, `/dashboard/cases`, `/dashboard/cases/[id]`, `/dashboard/reviews`, `/dashboard/evidence`, `/dashboard/evaluation-study`, `/dashboard/analytics`, `/dashboard/models`, `/dashboard/knowledge-base`, `/dashboard/audit`, `/dashboard/settings` *(plus compatibility routes `/analyze`, `/result`, `/evaluation`, `/knowledge-base`, `/review-queue`, `/diagnostic`)*
+- **Core Backend Endpoints:** `/health/`, `/ready/`, `/auth/*` (`signup`, `login`, `logout`, `refresh`, `profile`, `csrf`, Google OAuth), `/api/diagnosis/multimodal`, `/api/analyses/*` (actions, copilot, replay), `/api/review-queue/*`, `/api/knowledge/*`, `/api/research/*`, `/api/evaluation/*` — full schemas documented in [API_DOCUMENTATION.md](docs/architecture/API_DOCUMENTATION.md).
 
-Google sign-in is optional and disabled until the backend is configured. In Google Cloud Console, create an OAuth 2.0 Web application client and add the exact backend callback URL to **Authorized redirect URIs**:
+---
 
-```text
-http://localhost:8000/auth/google/callback/
-```
+## Verification, Tests & Measured Benchmarks
 
-Then set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and `FRONTEND_URL` in the backend environment. The frontend button starts the server-side OAuth flow; Google tokens are verified by Django and are never stored in browser storage. For production, use HTTPS URLs, a production-specific client, exact origin allowlists, and a secret manager.
-
-## Verification
-
-### Backend
-
-From `backend/core`, after installing dependencies and setting `DJANGO_SECRET_KEY`:
+Run full verification locally using the project's virtual environment and Node toolchain:
 
 ```powershell
-python manage.py check
-python manage.py makemigrations --check
-python manage.py migrate --plan
-python manage.py test
-```
+# Backend Checks, Production Deploy Audit, Migrations, Full Tests & Benchmarks
+cd backend/core
+.\.venv311\Scripts\python.exe manage.py check --deploy
+.\.venv311\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\.venv311\Scripts\python.exe manage.py test
+.\.venv311\Scripts\python.exe manage.py run_phase5_benchmarks --suite all
 
-The backend suite covers authentication, CSRF, refresh rotation, logout invalidation, quality gating, input validation, indeterminate results, audit integrity, evaluation helpers, and real Grad-CAM execution against the bundled model artifact.
-
-### Frontend
-
-From `xraysetu`:
-
-```powershell
+# Frontend Lint, Typecheck, Unit/Component Tests & Production Build
+cd xraysetu
+npm run lint
+npm run typecheck
 npm test -- --run
 npm run build
 ```
 
-## Production checklist
+### Verified Test & Benchmark Snapshot
 
-Before deployment:
+- **Backend (`backend/core`):** `117` Django unit/integration/security tests passing; `manage.py check --deploy` (`0` issues under HTTPS production flags); `makemigrations --check --dry-run` (`No changes detected`).
+- **Frontend (`xraysetu`):** `npm run lint` (`0` errors/warnings), `tsc --noEmit` (exit `0`), **`33` Vitest files / `72` tests passing**, and `next build` generating all **`28/28` routes** cleanly.
+- **Adaptive Policy (`phase5_benchmark_report.json`):** **`48 / 48`** invariant combinations (`100.0%`, `4.29 ms`) verified across 4 modes × 4 clinical settings × 3 case profiles.
+- **RAG Ablation (`phase5-rag-curated-v1`, `12` queries):** `1.0` citation correctness, `0.0` unsupported claims, `1.0` appropriate abstention (`3/3`), `0.7222` Recall@3 (`0.7778` Recall@5), `0.8333` MRR, `0.7956` nDCG with `hybrid_rerank`.
+- **Safety & Guardrails:** **`17 / 17`** safety scenarios passed (`1.0`), `0.0` false-positive guardrail blocks.
+- **Measured Runtime:** Backend DB + RAG + Policy + Guardrail throughput **`37.15 ops/sec`** (`23.224 ms` mean RAG E2E, `0.0%` errors); CPU TensorFlow reference imaging pipeline **`2,828.38 ms`** E2E mean (`63.02 ms` warm CNN inference, `2,273.78 ms` 4-method XAI).
 
-1. Set `DJANGO_DEBUG=false`.
-2. Generate a unique, high-entropy `DJANGO_SECRET_KEY`.
-3. Set exact `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and `CSRF_TRUSTED_ORIGINS` values.
-4. Use PostgreSQL or another supported production database with backups and restore testing.
-5. Serve Django behind HTTPS and a trusted reverse proxy.
-6. Keep authentication cookies `Secure`, `HttpOnly`, and configured with an explicit SameSite policy.
-7. Run migrations as a controlled deployment step.
-8. Configure upload-size, pixel-count, throttling, retention, and backup policies.
-9. Do not log passwords, JWTs, refresh tokens, raw images, audio, or unnecessary patient identifiers.
-10. Run `manage.py check`, migration checks, backend tests, frontend tests, and the production build before release.
-11. Validate the model and quality gate on an approved, labelled, patient-level dataset before making clinical claims.
-12. Do not present Evidence View as available until a traceable evidence provider is implemented and validated.
+---
 
-## Clinical evaluation boundaries
+## Known Limitations
 
-No clinical performance claim is made by this repository. AUROC, AUPRC, sensitivity, specificity, PPV, NPV, F1, false-negative rate, calibration error, subgroup metrics, and quality-gate performance must only be calculated from an approved labelled patient-level dataset with a documented split and protocol. The included evaluation helpers reject empty, invalid, non-finite, single-class, and patient-leaking input.
+- **Unvalidated Imaging Weights:** `bundled-pneumonia-cnn-v1` is a `150×150` single-channel binary pneumonia classifier (`unknown_bundled_artifact`) returning raw uncalibrated sigmoid scores. Held-out patient-level AUROC/sensitivity rows remain `unavailable` until evaluated against an external labelled clinical cohort.
+- **Prospective Human-AI Study Pending:** Controlled experiment workflows and crossover randomization are implemented and tested (`research_eval`), but zero real clinician participant reads are enrolled yet.
+- **Container & Scale Disclosure:** High-volume daily tables (`100`–`10,000` analyses/day) in `phase5_benchmark_report.json` are cost/compute projections (`loadTested: false`), and live multi-container `docker compose up --build` verification should be run against your target Docker Engine before hosted rollout.
 
-Evidence retrieval is intentionally unavailable until an approved traceable provider is selected. Clinicians retain final authority over interpretation and any clinical decision.
+---
 
-## License
+## Documentation Index
 
-Add the project license and institutional usage terms before public production distribution. Until then, treat this repository as a research prototype and review all third-party and dataset licenses before redistribution.
+- **Reports & Audits:** [FINAL_INDEPENDENT_JUDGE_REPORT.md](docs/reports/FINAL_INDEPENDENT_JUDGE_REPORT.md) · [FINAL_PROJECT_AUDIT.md](docs/reports/FINAL_PROJECT_AUDIT.md) · [FINAL_HACKATHON_READINESS.md](docs/reports/FINAL_HACKATHON_READINESS.md)
+- **Architecture & API:** [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) · [API_DOCUMENTATION.md](docs/architecture/API_DOCUMENTATION.md) · [EXPLAINABLE_AI.md](docs/architecture/EXPLAINABLE_AI.md) · [ADAPTIVE_ENGINE.md](docs/architecture/ADAPTIVE_ENGINE.md) · [RAG_ARCHITECTURE.md](docs/architecture/RAG_ARCHITECTURE.md) · [DEPLOYMENT.md](docs/architecture/DEPLOYMENT.md)
+- **AI, Safety & Protocols:** [MODEL_CARD.md](docs/ai-safety/MODEL_CARD.md) · [BACKEND_MODEL_CARD.md](docs/ai-safety/BACKEND_MODEL_CARD.md) · [AI_SAFETY.md](docs/ai-safety/AI_SAFETY.md) · [GUARDRAILS.md](docs/ai-safety/GUARDRAILS.md) · [SECURITY.md](docs/ai-safety/SECURITY.md) · [CLINICAL_EVALUATION_PROTOCOL.md](docs/protocols/CLINICAL_EVALUATION_PROTOCOL.md) · [HUMAN_AI_STUDY_PROTOCOL.md](docs/protocols/HUMAN_AI_STUDY_PROTOCOL.md) · [FAIRNESS_PROTOCOL.md](docs/protocols/FAIRNESS_PROTOCOL.md) · [SECURITY_DEPLOYMENT.md](docs/protocols/SECURITY_DEPLOYMENT.md)
+- **Evaluation & Limitations:** [RAG_EVALUATION.md](docs/evaluation/RAG_EVALUATION.md) · [AI_SAFETY_BENCHMARK.md](docs/ai-safety/AI_SAFETY_BENCHMARK.md) · [BENCHMARK_RESULTS.md](docs/evaluation/BENCHMARK_RESULTS.md) · [FAILURE_ANALYSIS.md](docs/ai-safety/FAILURE_ANALYSIS.md) · [KNOWN_LIMITATIONS.md](docs/architecture/KNOWN_LIMITATIONS.md) · [REPRODUCIBILITY_GUIDE.md](docs/evaluation/REPRODUCIBILITY_GUIDE.md)
+- **UX, Phases & Strategy:** [DESIGN_SYSTEM.md](docs/ux/DESIGN_SYSTEM.md) · [DEMO_GUIDE.md](docs/ux/DEMO_GUIDE.md) · [PROBLEM_STATEMENT_ALIGNMENT.md](docs/hackathon/PROBLEM_STATEMENT_ALIGNMENT.md) · [BUSINESS_MODEL.md](docs/hackathon/BUSINESS_MODEL.md) · [COMPETITIVE_ANALYSIS.md](docs/hackathon/COMPETITIVE_ANALYSIS.md) · [COST_AND_SCALABILITY.md](docs/hackathon/COST_AND_SCALABILITY.md) · [HACKATHON_PRESENTATION.md](docs/hackathon/HACKATHON_PRESENTATION.md) · [JUDGE_DEMO_SCRIPT.md](docs/hackathon/JUDGE_DEMO_SCRIPT.md) · [JUDGE_QA.md](docs/hackathon/JUDGE_QA.md)

@@ -47,7 +47,7 @@ export default function GoogleCallbackPage() {
 
       // A full navigation lets AuthProvider read the newly established cookie
       // session on its initial mount.
-      window.location.assign('/analyze');
+      window.location.assign('/dashboard');
     };
 
     void completeSignIn();

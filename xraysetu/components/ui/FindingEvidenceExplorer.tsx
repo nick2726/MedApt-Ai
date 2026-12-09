@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, BookOpen, CheckCircle2, CircleHelp, Search } from 'lucide-react';
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, CircleHelp, ExternalLink, Search } from 'lucide-react';
 import { NormalizedAnalysisResult, Prediction } from '@/types';
 import EvidenceConflictEngine from './EvidenceConflictEngine';
 
@@ -33,8 +33,30 @@ export default function FindingEvidenceExplorer({ result }: FindingEvidenceExplo
   const [selectedId, setSelectedId] = useState(findings[0]?.id ?? '');
   const [question, setQuestion] = useState('');
   const [submittedQuestion, setSubmittedQuestion] = useState('');
+  const [evidenceSearch, setEvidenceSearch] = useState('');
+  const [orgFilter, setOrgFilter] = useState('');
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const selected = findings.find((finding) => finding.id === selectedId) ?? findings[0];
   const missing = missingContext(result);
+
+  const organizations = useMemo(() => {
+    const orgs = new Set<string>();
+    result.evidence.citations.forEach((c) => {
+      const org = c.publishingOrganization || c.source;
+      if (org) orgs.add(org);
+    });
+    return Array.from(orgs);
+  }, [result.evidence.citations]);
+
+  const filteredCitations = useMemo(() => {
+    const q = evidenceSearch.trim().toLowerCase();
+    return result.evidence.citations.filter((c) => {
+      if (orgFilter && (c.publishingOrganization || c.source || '') !== orgFilter) return false;
+      if (!q) return true;
+      const hay = `${c.documentTitle || c.title || ''} ${c.relevantPassage || ''} ${c.sectionReference || ''} ${c.publishingOrganization || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [result.evidence.citations, evidenceSearch, orgFilter]);
 
   const submitQuestion = (event: React.FormEvent) => {
     event.preventDefault();
@@ -46,21 +68,21 @@ export default function FindingEvidenceExplorer({ result }: FindingEvidenceExplo
     <section className="surface-card p-5" aria-labelledby="finding-evidence-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow mb-2">Interactive inspection</p>
-          <h2 id="finding-evidence-title" className="text-xl font-semibold text-slate-100">Finding and evidence explorer</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-300">
-            Inspect the provenance of each returned signal before deciding whether it is clinically useful. A suggestion is not a verified observation or diagnosis.
+          <p className="eyebrow mb-1.5">Evidence provenance &amp; citation inspector</p>
+          <h2 id="finding-evidence-title" className="text-lg font-semibold">Finding and evidence explorer</h2>
+          <p className="mt-1 max-w-3xl text-xs leading-5 muted-copy">
+            Inspect model signal provenance separately from retrieved open-access literature. Retrieval scores measure lexical/vector relevance, not clinical certainty.
           </p>
         </div>
-        <BookOpen className="h-5 w-5 text-cyan-300" aria-hidden="true" />
+        <BookOpen className="h-5 w-5 text-sky-400" aria-hidden="true" />
       </div>
 
       {findings.length === 0 ? (
-        <div className="mt-5 rounded-xl border border-amber-800/80 bg-amber-950/30 p-4 text-sm text-amber-100">
+        <div className="mt-4 rounded-xl border border-amber-700/80 bg-amber-950/30 p-4 text-sm text-amber-100">
           No finding was returned for inspection. This is not evidence of a normal scan.
         </div>
       ) : (
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)]">
           <div className="space-y-2" role="listbox" aria-label="Returned findings">
             {findings.map((finding) => (
               <button
@@ -69,41 +91,108 @@ export default function FindingEvidenceExplorer({ result }: FindingEvidenceExplo
                 role="option"
                 aria-selected={selected?.id === finding.id}
                 onClick={() => setSelectedId(finding.id)}
-                className={`w-full rounded-xl border p-3 text-left transition-colors ${selected?.id === finding.id ? 'border-cyan-400/70 bg-cyan-950/40' : 'border-slate-700 bg-slate-900/60 hover:border-slate-500'}`}
+                className={`w-full rounded-lg border p-3 text-left transition-colors ${selected?.id === finding.id ? 'border-sky-500/70 bg-sky-950/30' : 'border-[var(--border)] bg-[var(--surface-raised)] hover:border-sky-500/50'}`}
               >
                 <span className="flex items-center justify-between gap-3">
-                  <span className="font-semibold text-slate-100">{finding.label}</span>
-                  <span className="text-sm font-semibold text-cyan-200">{Math.round(finding.confidence * 100)}%</span>
+                  <span className="font-semibold text-sm">{finding.label}</span>
+                  <span className="text-sm font-semibold tabular-nums text-sky-400">{Math.round(finding.confidence * 100)}%</span>
                 </span>
-                <span className="mt-1 block text-xs text-slate-400">{sourceLabel(finding)} · {finding.scoreType || 'score type unspecified'}</span>
+                <span className="mt-1 block text-xs muted-copy">{sourceLabel(finding)} · {finding.scoreType || 'score type unspecified'}</span>
               </button>
             ))}
           </div>
 
           {selected && (
-            <div className="rounded-xl border border-slate-700 bg-slate-900/50 p-4">
-              <div className="flex items-start gap-3">
-                {selected.kind === 'image_model' ? <AlertTriangle className="mt-0.5 h-5 w-5 text-cyan-300" aria-hidden="true" /> : <CheckCircle2 className="mt-0.5 h-5 w-5 text-amber-300" aria-hidden="true" />}
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4">
+              <div className="flex items-start gap-2.5">
+                {selected.kind === 'image_model' ? <AlertTriangle className="mt-0.5 h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 text-amber-400 shrink-0" aria-hidden="true" />}
                 <div>
-                  <h3 className="font-semibold text-slate-100">{selected.label}</h3>
-                  <p className="mt-1 text-sm text-slate-300">{sourceLabel(selected)}. This item is returned assistance, not a verified clinical observation.</p>
+                  <h3 className="font-semibold text-sm">{selected.label}</h3>
+                  <p className="mt-0.5 text-xs muted-copy">{sourceLabel(selected)}. This item is returned assistance, not a verified clinical observation.</p>
                 </div>
               </div>
 
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                <div className="rounded-lg bg-slate-950/70 p-3"><dt className="text-slate-400">Score type</dt><dd className="mt-1 font-medium text-slate-100">{selected.scoreType || 'Not specified'}</dd></div>
-                <div className="rounded-lg bg-slate-950/70 p-3"><dt className="text-slate-400">Calibration</dt><dd className="mt-1 font-medium text-slate-100">{selected.calibrated ? 'Explicitly calibrated' : 'Not calibrated'}</dd></div>
-                <div className="rounded-lg bg-slate-950/70 p-3 sm:col-span-2"><dt className="text-slate-400">Model provenance</dt><dd className="mt-1 font-medium text-slate-100">{result.modelName} · {result.modelVersion}</dd></div>
+              <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+                <div className="rounded bg-[var(--surface-muted)] p-2.5"><dt className="muted-copy">Score type</dt><dd className="mt-0.5 font-medium">{selected.scoreType || 'Not specified'}</dd></div>
+                <div className="rounded bg-[var(--surface-muted)] p-2.5"><dt className="muted-copy">Calibration</dt><dd className="mt-0.5 font-medium">{selected.calibrated ? 'Explicitly calibrated' : 'Not calibrated'}</dd></div>
+                <div className="rounded bg-[var(--surface-muted)] p-2.5 sm:col-span-2"><dt className="muted-copy">Model provenance</dt><dd className="mt-0.5 font-medium">{result.modelName} · {result.modelVersion}</dd></div>
               </dl>
 
-              <div className="mt-4 rounded-lg border border-slate-700 bg-slate-950/60 p-3">
-                <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-100"><Search className="h-4 w-4 text-cyan-300" />Evidence status</h4>
-                {result.evidence.status === 'available' && result.evidence.citations.length > 0 ? (
-                  <ul className="mt-2 space-y-2 text-sm text-slate-300">
-                    {result.evidence.citations.map((citation, index) => <li key={`citation-${index}`} className="border-l-2 border-cyan-400/70 pl-3">{citation.title || citation.label || citation.source || 'Traceable evidence record returned.'}</li>)}
+              <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="flex items-center gap-1.5 text-xs font-semibold"><Search className="h-3.5 w-3.5 text-sky-400" />Evidence status ({result.evidence.status.replaceAll('_', ' ')})</h4>
+                  {result.evidence.citations.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        value={evidenceSearch}
+                        onChange={(e) => setEvidenceSearch(e.target.value)}
+                        placeholder="Filter citations…"
+                        aria-label="Filter retrieved evidence"
+                        className="field-control w-36 py-1 text-xs"
+                      />
+                      {organizations.length > 1 && (
+                        <select value={orgFilter} onChange={(e) => setOrgFilter(e.target.value)} aria-label="Filter evidence source" className="field-control w-auto py-1 text-xs">
+                          <option value="">All sources</option>
+                          {organizations.map((org) => <option key={org} value={org}>{org}</option>)}
+                        </select>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {result.evidence.status === 'available' && filteredCitations.length > 0 ? (
+                  <ul className="mt-3 space-y-2.5 text-xs">
+                    {filteredCitations.map((citation, index) => {
+                      const key = citation.evidenceId || `citation-${index}`;
+                      const expanded = Boolean(expandedIds[key]);
+                      return (
+                        <li key={key} className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <strong className="text-sm">{citation.documentTitle || citation.title || citation.label || citation.source || 'Traceable evidence record returned.'}</strong>
+                              <p className="mt-0.5 muted-copy">
+                                {citation.publishingOrganization || citation.source} · {citation.sectionReference || 'Overview'}
+                                {citation.publicationDate ? ` · ${citation.publicationDate}` : ''}
+                                {citation.sourceVersion ? ` · v${citation.sourceVersion}` : ''}
+                              </p>
+                            </div>
+                            {typeof citation.rerankScore === 'number' && (
+                              <span className="rounded border border-sky-600/40 bg-sky-950/30 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-sky-300">
+                                Relevance {citation.rerankScore.toFixed(2)}
+                              </span>
+                            )}
+                          </div>
+                          {citation.relevantPassage && (
+                            <p className={`mt-2 leading-5 ${expanded ? '' : 'line-clamp-2'}`}>
+                              {citation.relevantPassage}
+                            </p>
+                          )}
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            {citation.relevantPassage && (
+                              <button
+                                type="button"
+                                onClick={() => setExpandedIds((prev) => ({ ...prev, [key]: !expanded }))}
+                                className="inline-flex items-center gap-1 text-sky-400 hover:underline"
+                              >
+                                <ChevronDown className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                                {expanded ? 'Collapse passage' : 'Expand passage'}
+                              </button>
+                            )}
+                            {(citation.sourceUrl || citation.url) && (
+                              <a href={citation.sourceUrl || citation.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sky-400 hover:underline">
+                                {citation.doi ? `DOI / Source (${citation.doi})` : 'Source URL'} <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+                          {citation.applicabilityLimitations && (
+                            <p className="mt-1.5 text-[11px] muted-copy">{citation.applicabilityLimitations}</p>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-sm leading-6 text-amber-100">{result.evidence.message || 'No approved traceable evidence provider returned citations. Do not infer support or contradiction from this screen.'}</p>
+                  <p className="mt-2 text-xs leading-5 text-amber-200">{result.evidence.message || 'No approved traceable evidence provider returned citations. Do not infer support or contradiction from this screen.'}</p>
                 )}
               </div>
             </div>
@@ -111,9 +200,9 @@ export default function FindingEvidenceExplorer({ result }: FindingEvidenceExplo
         </div>
       )}
 
-      <div className="mt-5 rounded-xl border border-amber-800/70 bg-amber-950/20 p-4">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-100"><AlertTriangle className="h-4 w-4" />Missing context and unresolved limitations</h3>
-        <ul className="mt-2 space-y-1 text-sm leading-6 text-amber-100/90">
+      <div className="mt-4 rounded-lg border border-amber-700/70 bg-amber-950/20 p-3 text-xs">
+        <h3 className="flex items-center gap-1.5 font-semibold text-amber-200"><AlertTriangle className="h-3.5 w-3.5" />Missing context and unresolved limitations</h3>
+        <ul className="mt-1.5 space-y-1 leading-5 text-amber-100/90">
           {missing.map((item) => <li key={item}>{item}</li>)}
           {result.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}
         </ul>
@@ -121,16 +210,22 @@ export default function FindingEvidenceExplorer({ result }: FindingEvidenceExplo
 
       <EvidenceConflictEngine result={result} />
 
-      <form onSubmit={submitQuestion} className="mt-5" aria-label="Ask about selected finding">
-        <label htmlFor="finding-question" className="flex items-center gap-2 text-sm font-semibold text-slate-200"><CircleHelp className="h-4 w-4 text-cyan-300" />Question about this finding</label>
+      <form onSubmit={submitQuestion} className="mt-4" aria-label="Ask about selected finding">
+        <label htmlFor="finding-question" className="flex items-center gap-1.5 text-xs font-semibold"><CircleHelp className="h-3.5 w-3.5 text-sky-400" />Question about this finding</label>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input id="finding-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="For example: what supports this returned signal?" className="field-control flex-1" />
-          <button type="submit" className="primary-action whitespace-nowrap px-4 py-2">Inspect evidence</button>
+          <button type="submit" className="primary-action whitespace-nowrap px-4 py-2 text-xs">Inspect evidence</button>
         </div>
         {submittedQuestion && (
-          <div className="mt-3 rounded-lg border border-cyan-800/70 bg-cyan-950/25 p-3 text-sm text-cyan-100" role="status">
+          <div className="mt-2 rounded-lg border border-sky-700/70 bg-sky-950/25 p-3 text-xs text-sky-100" role="status">
             <strong>Question captured in this session:</strong> {submittedQuestion}
-            <p className="mt-1 text-cyan-100/80">An evidence-grounded answer is unavailable until an approved evidence provider is configured. No answer has been invented.</p>
+            {result.evidence.status === 'available' && result.evidence.citations.length > 0 ? (
+              <p className="mt-1 opacity-90">
+                Matched {result.evidence.citations.length} retrieved allowlisted passage(s) above; use the Case Copilot for question-specific synthesis.
+              </p>
+            ) : (
+              <p className="mt-1 opacity-90">An evidence-grounded answer is unavailable until an approved evidence provider returns citations. No answer has been invented.</p>
+            )}
           </div>
         )}
       </form>

@@ -22,5 +22,19 @@ export function isDemoMode(): boolean {
  * @returns {string} The API base URL
  */
 export function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  const configured = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+  if (typeof window === 'undefined') return configured;
+
+  try {
+    const parsed = new URL(configured);
+    const pageHost = window.location.hostname;
+    const isLoopback = (h: string) => h === 'localhost' || h === '127.0.0.1';
+    if (isLoopback(pageHost) && isLoopback(parsed.hostname) && pageHost !== parsed.hostname) {
+      parsed.hostname = pageHost;
+      return parsed.toString().replace(/\/+$/, '');
+    }
+  } catch {
+    /* keep configured URL verbatim when not a full URL */
+  }
+  return configured;
 }

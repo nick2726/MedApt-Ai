@@ -4,7 +4,7 @@ import {
   formatErrorForLogging
 } from './errorHandling';
 
-import { isDemoMode } from '@/lib/config';
+import { getApiBaseUrl, isDemoMode } from '@/lib/config';
 
 export interface ApiRequestConfig {
   endpoint: string;
@@ -17,6 +17,7 @@ export interface ApiRequestConfig {
   formData?: boolean;
   signal?: AbortSignal;
   skipRefresh?: boolean;
+  skipCsrfRetry?: boolean;
 }
 
 interface ApiResponse<T> {
@@ -26,7 +27,8 @@ interface ApiResponse<T> {
   loading: boolean;
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+let cachedCsrfToken: string | null = null;
+let csrfBootstrapPromise: Promise<string | null> | null = null;
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
@@ -34,22 +36,41 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
 }
 
-async function ensureCsrfCookie(): Promise<string | null> {
-  const existingToken = readCookie('csrftoken');
-  if (existingToken) return existingToken;
-
-  const response = await fetch(`${API_BASE_URL}/auth/csrf/`, { credentials: 'include' });
-  if (!response.ok) return null;
-
-  // Return the token from the response as a fallback for local setups where
-  // the API uses 127.0.0.1 and the frontend uses localhost, making the cookie
-  // unreadable from the frontend origin even though it is sent to the API.
-  try {
-    const data = await response.json();
-    return typeof data?.csrfToken === 'string' ? data.csrfToken : null;
-  } catch {
-    return null;
+async function ensureCsrfCookie(forceRefresh = false): Promise<string | null> {
+  if (!forceRefresh) {
+    const cookieToken = readCookie('csrftoken');
+    if (cookieToken) return cookieToken;
+    if (cachedCsrfToken) return cachedCsrfToken;
+  } else {
+    cachedCsrfToken = null;
   }
+
+  if (csrfBootstrapPromise) return csrfBootstrapPromise;
+
+  csrfBootstrapPromise = (async () => {
+    try {
+      const response = await fetch(`${getApiBaseUrl()}/auth/csrf/`, {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (!response.ok) return null;
+
+      // Prefer the fresh token returned by Django's /auth/csrf/ endpoint so stale
+      // browser cookies never override a newly rotated CSRF secret.
+      const data = await response.json().catch(() => null);
+      const token =
+        (typeof data?.csrfToken === 'string' && data.csrfToken ? data.csrfToken : null)
+        || readCookie('csrftoken');
+      if (token) cachedCsrfToken = token;
+      return token;
+    } catch {
+      return null;
+    } finally {
+      csrfBootstrapPromise = null;
+    }
+  })();
+
+  return csrfBootstrapPromise;
 }
 
 export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiResponse<T>> {
@@ -78,7 +99,8 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
     requiresAuth = true,
     formData = false,
     signal,
-    skipRefresh = false
+    skipRefresh = false,
+    skipCsrfRetry = false,
   } = config;
 
   let currentRetry = 0;
@@ -103,7 +125,7 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
       }
       
       const effectiveHeaders = new Headers(headers);
-      if (method !== 'GET') {
+      if (method !== 'GET' && !effectiveHeaders.has('X-CSRFToken')) {
         const csrfToken = await ensureCsrfCookie();
         if (csrfToken) effectiveHeaders.set('X-CSRFToken', csrfToken);
       }
@@ -127,7 +149,7 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
         requestOptions.body = formData ? body : JSON.stringify(body);
       }
 
-      const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
+      const url = `${getApiBaseUrl()}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
       console.log(`[API Client] ${method} request to ${url}`);
       
       // Execute the fetch request
@@ -142,6 +164,9 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
         
         if (contentType && contentType.includes('application/json')) {
           data = await response.json();
+          if (data && typeof data === 'object' && typeof (data as Record<string, unknown>).csrfToken === 'string') {
+            cachedCsrfToken = (data as Record<string, unknown>).csrfToken as string;
+          }
         } else {
           data = await response.text();
         }
@@ -181,6 +206,18 @@ export async function apiRequest<T>(config: ApiRequestConfig): Promise<ApiRespon
           continue;
         }
         
+        if (response.status === 403 && method !== 'GET' && !skipCsrfRetry) {
+          const freshToken = await ensureCsrfCookie(true);
+          if (freshToken) {
+            return apiRequest({
+              ...config,
+              headers: { ...headers, 'X-CSRFToken': freshToken },
+              retries: 0,
+              skipCsrfRetry: true,
+            });
+          }
+        }
+
         if (response.status === 401 && requiresAuth && !skipRefresh) {
           const refreshed = await apiRequest({
             endpoint: '/auth/refresh/',

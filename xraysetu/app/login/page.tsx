@@ -12,10 +12,10 @@ export default function LoginPage() {
   const { isAuthenticatedUser, isLoading } = useAuth();
   const router = useRouter();
   
-  // Redirect to analyze page if already authenticated
+  // Redirect to authenticated dashboard if already signed in
   useEffect(() => {
     if (!isLoading && isAuthenticatedUser) {
-      router.push('/analyze');
+      router.push('/dashboard');
     }
   }, [isAuthenticatedUser, isLoading, router]);
 
@@ -108,7 +108,7 @@ export default function LoginPage() {
             
             <div className="mt-6 text-center">
               <p className="text-sm text-slate-300">
-                Don't have an account?{" "}
+                Don&apos;t have an account?{" "}
                 <Link href="/register" className="font-semibold text-cyan-300 underline-offset-4 hover:text-cyan-200 hover:underline">
                   Create an account
                 </Link>

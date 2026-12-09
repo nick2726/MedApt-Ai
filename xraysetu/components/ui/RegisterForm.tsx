@@ -52,8 +52,8 @@ const RegisterForm = () => {
       return;
     }
     
-    if (formData.password.length < 6) {
-      setValidationError('Password must be at least 6 characters long');
+    if (formData.password.length < 8) {
+      setValidationError('Password must be at least 8 characters long');
       return;
     }
     

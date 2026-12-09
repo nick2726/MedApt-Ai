@@ -65,7 +65,14 @@ export interface XRayImage {
 export type ClinicalSetting = 'emergency' | 'outpatient' | 'inpatient' | 'teaching' | 'research' | 'other';
 export type ClinicalTask = 'triage' | 'diagnostic_review' | 'follow_up' | 'teaching' | 'second_opinion' | 'other';
 export type Urgency = 'routine' | 'urgent' | 'stat';
-export type AssistanceMode = 'quick' | 'evidence' | 'explain';
+export type AssistanceMode =
+  | 'focused_review'
+  | 'detailed_review'
+  | 'teaching'
+  | 'specialist_review'
+  | 'quick'
+  | 'evidence'
+  | 'explain';
 export type ExplanationDepth = 'brief' | 'standard' | 'detailed';
 export type EvidenceLevel = 'summary' | 'references' | 'full';
 
@@ -82,7 +89,7 @@ export const DEFAULT_ASSISTANCE_CONTEXT: AssistanceContext = {
   clinicalSetting: 'outpatient',
   clinicalTask: 'diagnostic_review',
   urgency: 'routine',
-  assistanceMode: 'quick',
+  assistanceMode: 'focused_review',
   explanationDepth: 'standard',
   evidenceLevel: 'summary',
 };
@@ -99,15 +106,88 @@ export type EvidenceRelation = 'supports' | 'contradicts' | 'neutral' | 'unknown
 
 export interface EvidenceCitation {
   id?: string;
+  evidenceId?: string;
   title?: string;
+  documentTitle?: string;
+  publishingOrganization?: string;
+  relevantPassage?: string;
   label?: string;
   source?: string;
   url?: string;
+  sourceUrl?: string;
+  doi?: string;
+  publicationDate?: string | null;
+  sectionReference?: string;
+  sourceVersion?: string;
+  trustTier?: string;
+  applicabilityLimitations?: string;
+  retrievalScore?: number;
+  rerankScore?: number;
+  isStale?: boolean;
   finding?: string;
   findingLabel?: string;
   relation?: EvidenceRelation;
   summary?: string;
-  [key: string]: string | undefined;
+}
+
+export interface AdaptivePolicyInfo {
+  policyVersion: string;
+  assistanceMode: 'focused_review' | 'detailed_review' | 'teaching' | 'specialist_review';
+  presentation: {
+    informationDensity: string;
+    explanationDepth: string;
+    presentationOrder: string[];
+    terminologyComplexity: string;
+    evidenceVisibility: string;
+    maxEvidenceItems: number;
+    reviewInterfaceFocus: string;
+  };
+  invariants: {
+    rawScore: number | null;
+    abstained: boolean;
+    policyState: string;
+    uncertaintyLevel?: string | null;
+    qualityStatus?: string | null;
+    criticalWarnings: string[];
+    humanReviewRequired: boolean;
+    clinicianCompetenceInferred: boolean;
+  };
+  sections: Record<string, any>;
+}
+
+export interface StructuredExplanationInfo {
+  explanationVersion: string;
+  provider: string;
+  llmStatus: 'available' | 'fallback_unavailable';
+  assistanceMode: string;
+  modelFindings: string;
+  contextAwareExplanation: string;
+  supportingEvidenceIds: string[];
+  modelLimitations: string[];
+  uncertaintyInformation: string;
+  outstandingReviewRequirements: string[];
+  unsupportedOrUnansweredQuestions: string[];
+  tokenUsage?: { promptTokens: number; completionTokens: number; totalTokens: number };
+  latencyMs?: number;
+}
+
+export interface GuardrailsInfo {
+  input?: { passed: boolean; state: string; reason?: string };
+  retrieval?: { passed: boolean; state: string; rejectedReasons?: string[] };
+  output?: { passed: boolean; state: string; reasons?: string[]; operationalNotices?: string[] };
+}
+
+export interface DisagreementRecordInfo {
+  id: string;
+  version: number;
+  clinician_username?: string;
+  original_model_snapshot: Record<string, any>;
+  clinician_assessment: string;
+  clinician_observation: string;
+  disagreement_reasons: string[];
+  supporting_evidence_ids: string[];
+  escalated_for_review: boolean;
+  created_at: string;
 }
 
 export interface EvidenceConflictAssessment {
@@ -206,13 +286,55 @@ export interface AnalysisQualityStatus {
 
 export type AnalysisStatus = 'complete' | 'needs_review' | 'quality_failed' | 'indeterminate' | 'invalid_input' | 'unavailable' | 'error' | 'finalized';
 
+export interface CalibrationInfo {
+  status: 'calibrated' | 'unavailable';
+  method: string;
+  calibratedProbability: number | null;
+  rawScore?: number;
+  artifactId?: string | null;
+  message: string;
+}
+
+export interface UncertaintyInfo {
+  method: string;
+  mcDropoutSupported: boolean;
+  mcSamples: number;
+  meanScore: number;
+  epistemicStd: number | null;
+  predictiveEntropy: number;
+  expectedEntropy: number | null;
+  mutualInformation: number | null;
+  decisionBoundaryMargin: number;
+  uncertaintyLevel: 'low' | 'moderate' | 'high';
+  latencyMs?: number;
+}
+
+export interface AbstentionInfo {
+  abstained: boolean;
+  policyState: string;
+  reasons: string[];
+  humanReviewRequired: boolean;
+  recommendedAction: string;
+}
+
+export interface AttributionArtifact {
+  label: string;
+  description?: string;
+  heatmapUrl: string;
+}
+
 export interface NormalizedAnalysisResult {
   raw: Record<string, any>;
   status: AnalysisStatus;
   statusReason?: string;
+  supportedInputStatus?: string;
   predictions: Prediction[];
   clinicalHeuristicPredictions: Prediction[];
   topPrediction: Prediction | null;
+  rawScore?: number | null;
+  calibration?: CalibrationInfo | null;
+  uncertainty?: UncertaintyInfo | null;
+  abstention?: AbstentionInfo | null;
   age?: number;
   derivedSymptoms?: Record<string, boolean>;
   assistanceContext: AssistanceContext;
@@ -220,17 +342,35 @@ export interface NormalizedAnalysisResult {
   localization: {
     status: 'available' | 'unavailable';
     heatmapUrl?: string;
+    artifacts?: Record<string, AttributionArtifact>;
+    modelLayer?: string;
+    modelVersion?: string;
+    sanityCheck?: {
+      passed?: boolean;
+      nonTrivialSignal?: boolean;
+      top10Concentration?: number;
+      methodAgreementCosine?: number | null;
+    };
+    limitations?: string[];
     regions?: HeatmapRegion[];
     source?: 'model' | 'unknown';
   };
+  modelId?: string;
   modelName: string;
   modelVersion: string;
+  preprocessingVersion?: string;
+  inferenceLatencyMs?: number | null;
+  stageTimingsMs?: Record<string, number>;
   limitations: string[];
   evidence: {
-    status: 'available' | 'unavailable';
+    status: 'available' | 'unavailable' | 'insufficient_evidence';
     citations: EvidenceCitation[];
     message?: string;
   };
+  adaptivePolicy?: AdaptivePolicyInfo | null;
+  explanation?: StructuredExplanationInfo | null;
+  guardrails?: GuardrailsInfo | null;
+  disagreementRecords?: DisagreementRecordInfo[];
   sourceNotes: string[];
   isDemo: boolean;
   demoNotice?: string;

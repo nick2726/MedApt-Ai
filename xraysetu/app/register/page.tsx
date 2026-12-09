@@ -11,10 +11,10 @@ export default function RegisterPage() {
   const { isAuthenticatedUser, isLoading } = useAuth();
   const router = useRouter();
   
-  // Redirect to analyze page if already authenticated
+  // Redirect to dashboard if already authenticated
   useEffect(() => {
     if (!isLoading && isAuthenticatedUser) {
-      router.push('/analyze');
+      router.push('/dashboard');
     }
   }, [isAuthenticatedUser, isLoading, router]);
 

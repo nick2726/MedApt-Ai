@@ -1,20 +1,22 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+const { PHASE_DEVELOPMENT_SERVER } = require('next/constants');
+
+/** @type {(phase: string) => import('next').NextConfig} */
+const createNextConfig = (phase) => ({
+  // Keep dev server artifacts separate from production `next build` output so
+  // running a build never clobbers a live `next dev` session (.next/server chunks).
+  distDir:
+    process.env.NEXT_DIST_DIR ||
+    (phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next'),
   reactStrictMode: true,
   images: {
-    domains: [
-      'localhost',
-      'backend-service-url.com', // Replace with your actual backend domain if needed
-      'vercel.app'
-    ],
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
       {
         protocol: 'http',
         hostname: 'localhost',
+      },
+      {
+        protocol: 'http',
+        hostname: '127.0.0.1',
       }
     ],
   },
@@ -36,6 +38,6 @@ const nextConfig = {
   staticPageGenerationTimeout: 120,
   // Enable advanced page optimization
   poweredByHeader: false,
-};
+});
 
-module.exports = nextConfig;
+module.exports = createNextConfig;

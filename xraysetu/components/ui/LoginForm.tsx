@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { User, LogIn, CheckCircle } from 'lucide-react';
 import useAuth from '@/hooks/useAuth';
@@ -12,6 +12,7 @@ const LoginForm = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState('');
+  const submittingRef = useRef(false);
   const router = useRouter();
   const { login, error } = useAuth();
 
@@ -47,17 +48,20 @@ const LoginForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isLoading) return;
+    submittingRef.current = true;
     setIsLoading(true);
 
     try {
       const success = await login(username, password);
 
       if (success) {
-        router.push('/analyze');
+        router.push('/dashboard');
       }
     } catch (err) {
       console.error('Login error:', err);
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   };

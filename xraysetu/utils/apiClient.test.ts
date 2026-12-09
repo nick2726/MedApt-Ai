@@ -112,4 +112,45 @@ describe('apiRequest cookie authentication', () => {
     expect(response.error && isAuthError(response.error)).toBe(true);
     expect(response.error?.message).toBe('Invalid credentials');
   });
+
+  it('recovers automatically from a stale CSRF 403 by fetching /auth/csrf/ and retrying once', async () => {
+    document.cookie = 'csrftoken=stale-token';
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        statusText: 'Forbidden',
+        headers: { get: () => 'application/json' },
+        json: async () => ({ error: 'CSRF validation failed', code: 'csrf_failed' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json' },
+        json: async () => ({ csrfToken: 'fresh-csrf-token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: { get: () => 'application/json' },
+        json: async () => ({ message: 'Login successful', user: { username: 'clinician' } }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await apiRequest({
+      endpoint: '/auth/login/',
+      method: 'POST',
+      body: { username: 'clinician', password: 'password' },
+      requiresAuth: false,
+      retries: 0,
+    });
+
+    expect(response.error).toBeNull();
+    expect(response.statusCode).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(String(fetchMock.mock.calls[1][0])).toContain('/auth/csrf/');
+    const retryHeaders = (fetchMock.mock.calls[2][1] as RequestInit).headers as Headers;
+    expect(retryHeaders.get('X-CSRFToken')).toBe('fresh-csrf-token');
+  });
 });

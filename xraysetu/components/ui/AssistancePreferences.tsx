@@ -46,9 +46,10 @@ const urgencies: Option<Urgency>[] = [
 ];
 
 const modes: Option<AssistanceMode>[] = [
-  { value: 'quick', label: 'Quick view', description: 'Short finding, score, priority, and limitations.' },
-  { value: 'evidence', label: 'Evidence view', description: 'Show available model evidence and provenance.' },
-  { value: 'explain', label: 'Explain view', description: 'Show context, relevance, and limitations in more detail.' },
+  { value: 'focused_review', label: 'Focused review', description: 'Concise findings, essential warnings, key uncertainty, and review items.' },
+  { value: 'detailed_review', label: 'Detailed review', description: 'Expanded provenance, attribution details, evidence, and differentials.' },
+  { value: 'teaching', label: 'Teaching mode', description: 'Terminology definitions, anatomy concepts, methodology, and caveats.' },
+  { value: 'specialist_review', label: 'Specialist review', description: 'Full technical telemetry, evidence scores, review history, and disputes.' },
 ];
 
 const depths: Option<ExplanationDepth>[] = [

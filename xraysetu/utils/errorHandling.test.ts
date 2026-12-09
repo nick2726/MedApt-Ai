@@ -69,4 +69,20 @@ describe('createErrorFromApiResponse', () => {
       'Security check failed. Refresh the page and try again.'
     );
   });
+
+  it('normalizes structured invalidFields from backend vital validation', () => {
+    const error = createErrorFromApiResponse(400, {
+      status: 'invalid_input',
+      error: 'Vital signs failed validation.',
+      invalidFields: [
+        { field: 'diastolicBP', code: 'inconsistent_pair', message: 'Diastolic pressure cannot exceed systolic pressure.' },
+      ],
+    });
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).fields).toEqual({
+      diastolicBP: 'Diastolic pressure cannot exceed systolic pressure.',
+    });
+    expect(getUserFriendlyErrorMessage(error)).toContain('Diastolic pressure cannot exceed systolic pressure.');
+  });
 });

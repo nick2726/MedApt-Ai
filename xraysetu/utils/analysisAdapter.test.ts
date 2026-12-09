@@ -45,4 +45,58 @@ describe('normalizeAnalysisResult', () => {
     expect(result.evidence.citations).toEqual([]);
     expect(result.evidence.status).toBe('unavailable');
   });
+
+  it('normalizes Phase 2 calibration, uncertainty, abstention, and attribution artifacts', () => {
+    const result = normalizeAnalysisResult({
+      status: 'indeterminate',
+      statusReason: 'Uncertain finding near threshold.',
+      rawScore: 0.48,
+      inferenceLatencyMs: 2828.4,
+      calibration: {
+        status: 'unavailable',
+        method: 'none',
+        calibratedProbability: null,
+        rawScore: 0.48,
+        artifactId: null,
+        message: 'No held-out calibration artifact loaded.',
+      },
+      uncertainty: {
+        method: 'mc_dropout',
+        mcDropoutSupported: true,
+        mcSamples: 12,
+        meanScore: 0.48,
+        epistemicStd: 0.09,
+        predictiveEntropy: 0.998,
+        expectedEntropy: 0.958,
+        mutualInformation: 0.04,
+        decisionBoundaryMargin: 0.02,
+        uncertaintyLevel: 'high',
+      },
+      abstention: {
+        abstained: true,
+        policyState: 'uncertain_finding',
+        reasons: ['High entropy near 0.50 boundary.'],
+        humanReviewRequired: true,
+        recommendedAction: 'Clinician review required.',
+      },
+      localization: {
+        status: 'available',
+        source: 'model',
+        heatmapUrl: 'data:image/png;base64,primary',
+        modelLayer: 'conv2d_4',
+        modelVersion: 'pneumonia_cnn_v1.0',
+        artifacts: { grad_cam: { label: 'Grad-CAM', heatmapUrl: 'data:image/png;base64,gc' } },
+      },
+    }, context);
+
+    expect(result.rawScore).toBe(0.48);
+    expect(result.inferenceLatencyMs).toBe(2828.4);
+    expect(result.calibration?.status).toBe('unavailable');
+    expect(result.calibration?.calibratedProbability).toBeNull();
+    expect(result.uncertainty?.uncertaintyLevel).toBe('high');
+    expect(result.abstention?.abstained).toBe(true);
+    expect(result.abstention?.policyState).toBe('uncertain_finding');
+    expect(result.localization.artifacts?.grad_cam?.label).toBe('Grad-CAM');
+    expect(result.localization.modelLayer).toBe('conv2d_4');
+  });
 });

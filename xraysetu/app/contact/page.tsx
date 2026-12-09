@@ -58,12 +58,8 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="font-sans antialiased bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-950 dark:to-gray-800 text-gray-900 dark:text-gray-100 min-h-screen flex items-center justify-center relative overflow-hidden">
-      {/* Background blobs for a dynamic effect */}
-      <div className="absolute top-0 right-0 w-80 h-80 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
-
-      <div className="max-w-6xl mx-auto px-4 py-16 relative z-10">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="relative z-10">
         <div className="text-center mb-16 animate-fade-in-up">
           <h1 className="text-4xl md:text-5xl font-extrabold text-blue-800 dark:text-blue-300 mb-4">
             Connect with Us
@@ -130,9 +126,9 @@ export default function ContactPage() {
                     </svg>
                   </div>
                 </div>
-                <h3 className="text-xl font-bold text-green-800 dark:text-green-300 mb-2">Message Sent Successfully!</h3>
+                <h3 className="text-xl font-bold text-green-800 dark:text-green-300 mb-2">Inquiry Recorded Locally</h3>
                 <p className="text-green-700 dark:text-green-400 mb-6">
-                  Thank you for contacting us. We'll get back to you as soon as possible.
+                  This research prototype validates inquiries locally and does not transmit form submissions to an external clinical support desk.
                 </p>
                 <button
                   onClick={() => setIsSubmitted(false)}
@@ -241,7 +237,7 @@ export default function ContactPage() {
           <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-950/20 rounded-3xl p-8 border border-blue-200 dark:border-blue-800 shadow-xl">
             <h2 className="text-2xl font-bold mb-3 text-blue-800 dark:text-blue-300">Interested in Partnership?</h2>
             <p className="text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
-              If you're a healthcare provider, research institution, or technology company interested in partnering with us, we'd love to hear from you. Our team is open to collaboration opportunities to improve healthcare outcomes through AI-powered solutions.
+              If you&apos;re a healthcare provider, research institution, or technology company interested in partnering with us, we&apos;d love to hear from you. Our team is open to collaboration opportunities to improve healthcare outcomes through AI-powered solutions.
             </p>
             <p className="text-gray-700 dark:text-gray-300">
               Please contact us at <a href="mailto:partnerships@medadapt-ai.example" className="font-medium text-blue-600 dark:text-blue-400 hover:underline transition-colors">partnerships@medadapt-ai.example</a> with details about your organization and interests.

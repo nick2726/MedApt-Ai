@@ -12,11 +12,14 @@ interface StructuredDataProps {
   customData?: Record<string, any>;
 }
 
+const DEFAULT_SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const DEFAULT_SCHEMA_DATE = '2026-12-01';
+
 const StructuredData: React.FC<StructuredDataProps> = ({
   type,
   name,
   description,
-    url = typeof window !== 'undefined' ? window.location.href : 'https://medadapt-ai.example.com',
+  url = DEFAULT_SITE_URL,
   imageUrl = '/logo3.png',
   datePublished,
   dateModified,
@@ -61,7 +64,7 @@ const StructuredData: React.FC<StructuredDataProps> = ({
         'image': imageUrl ? new URL(imageUrl, url).toString() : undefined,
         'specialty': 'Radiology',
         'audience': 'Healthcare Professionals',
-        'lastReviewed': dateModified || new Date().toISOString().split('T')[0],
+        'lastReviewed': dateModified || DEFAULT_SCHEMA_DATE,
         ...customData
       };
     }
@@ -80,8 +83,8 @@ const StructuredData: React.FC<StructuredDataProps> = ({
             'url': new URL('/logo3.png', url).toString()
           }
         },
-        'datePublished': datePublished || new Date().toISOString().split('T')[0],
-        'dateModified': dateModified || new Date().toISOString().split('T')[0],
+        'datePublished': datePublished || DEFAULT_SCHEMA_DATE,
+        'dateModified': dateModified || DEFAULT_SCHEMA_DATE,
         ...customData
       };
     }

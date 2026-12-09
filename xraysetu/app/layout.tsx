@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import Navbar from "@/components/ui/Navbar";
-import Footer from "@/components/ui/Footer";
-import ThemeToggle from "@/components/ui/ThemeToggle";
-import ServiceWorkerRegistration from "@/components/ui/ServiceWorkerRegistration";
+import AppShell from "@/components/layout/AppShell";
 import { AuthProvider } from "@/hooks/useAuth";
 
 export const viewport: Viewport = {
@@ -11,7 +8,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: "#1E40AF",
+  themeColor: "#FFFFFF",
 }
 
 export const metadata: Metadata = {
@@ -70,17 +67,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Theme initialization script - always set to dark mode */}
+        {/* Theme initialization script — defaults to light enterprise theme unless reading-room dark mode is saved */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
-                  // Always set dark mode
-                  document.documentElement.classList.add('dark');
-                  localStorage.setItem('theme', 'dark');
+                  var saved = localStorage.getItem('theme');
+                  if (saved === 'dark') {
+                    document.documentElement.classList.add('dark');
+                  } else {
+                    document.documentElement.classList.remove('dark');
+                  }
                 } catch (err) { }
               })();
             `,
@@ -89,22 +89,11 @@ export default function RootLayout({
         {/* Preload critical assets */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        
-        {/* Removed duplicate favicon links since they are already defined in metadata */}
-        <meta name="theme-color" content="#1E40AF" />
+        <meta name="theme-color" content="#FFFFFF" />
       </head>
-      <body className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-        {/* Register service worker for PWA support */}
-        <ServiceWorkerRegistration />
-        
-        {/* Include ThemeToggle component to enforce dark mode on client-side */}
+      <body className="min-h-screen">
         <AuthProvider>
-          <ThemeToggle />
-          <Navbar />
-          <main className="flex-grow">
-            {children}
-          </main>
-          <Footer />
+          <AppShell>{children}</AppShell>
         </AuthProvider>
       </body>
     </html>

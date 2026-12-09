@@ -110,8 +110,19 @@ function validationFields(data: unknown): Record<string, string> {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
 
   const fields: Record<string, string> = {};
-  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
-    if (key === 'message' || key === 'detail' || key === 'error') continue;
+  const record = data as Record<string, unknown>;
+  if (Array.isArray(record.invalidFields)) {
+    for (const item of record.invalidFields) {
+      if (item && typeof item === 'object') {
+        const entry = item as Record<string, unknown>;
+        const fieldName = typeof entry.field === 'string' ? entry.field : 'general';
+        const message = typeof entry.message === 'string' ? entry.message : '';
+        if (message) fields[fieldName] = message;
+      }
+    }
+  }
+  for (const [key, value] of Object.entries(record)) {
+    if (key === 'message' || key === 'detail' || key === 'error' || key === 'status' || key === 'invalidFields' || key === 'requestId') continue;
 
     const message = valueToMessage(value);
     if (message) fields[key === 'non_field_errors' ? 'general' : key] = message;

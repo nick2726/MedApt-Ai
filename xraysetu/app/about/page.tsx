@@ -1,160 +1,95 @@
 'use client';
 
-import { Layers, Award, Brain, FileCheck, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, Cpu, FileCheck, Layers, ShieldAlert } from 'lucide-react';
+import { ClinicalAlert, StatusBadge } from '@/components/ui/DesignPrimitives';
 
-interface FeatureCardProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}
-
-const FeatureCard: React.FC<FeatureCardProps> = ({ icon, title, description }) => (
-  <div className="bg-white/70 dark:bg-gray-800/70 rounded-3xl shadow-xl p-8 transition-all duration-300 transform hover:scale-[1.02] hover:shadow-2xl backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-    <div className="flex flex-col items-center text-center">
-      <div className="flex-shrink-0 mb-4 bg-blue-100/70 dark:bg-blue-900/70 rounded-full p-4 backdrop-blur-sm">
-        {icon}
-      </div>
-      <h3 className="text-xl md:text-2xl font-semibold mb-2 text-gray-900 dark:text-white leading-snug">{title}</h3>
-      <p className="text-gray-600 dark:text-gray-400 text-sm md:text-base leading-relaxed">{description}</p>
-    </div>
-  </div>
-);
+const ARCHITECTURE_PILLARS = [
+  {
+    icon: Cpu,
+    title: 'Uncertainty-Aware Classification',
+    description:
+      'Exposes uncalibrated classifier signals alongside Monte Carlo Dropout entropy and deterministic abstention when uncertainty is elevated.',
+  },
+  {
+    icon: Layers,
+    title: 'Visual Attribution Overlays',
+    description:
+      'Displays model-derived Grad-CAM overlays when supported by the loaded model layer graph, alongside explicit spatial limitations.',
+  },
+  {
+    icon: BookOpen,
+    title: 'Evidence-Grounded Assistance',
+    description:
+      'Adapts explanation formatting across four clinician workflow modes while grounding clinical answers in verifiable open-access citations.',
+  },
+  {
+    icon: FileCheck,
+    title: 'Human-in-the-Loop Governance',
+    description:
+      'Records independent clinician reviews and structured disagreements alongside immutable AI outputs in append-only audit chains.',
+  },
+];
 
 export default function AboutPage() {
   return (
-    <div className="font-sans antialiased bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 relative overflow-hidden">
-      
-      {/* Background Gradient & Blob Effects */}
-      <div className="absolute inset-0 z-0 opacity-40 dark:opacity-20 pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
-        <div className="absolute top-1/2 right-1/4 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
-        <div className="absolute bottom-1/4 left-1/2 w-96 h-96 bg-yellow-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-4000"></div>
-      </div>
-      
-      {/* Hero Section */}
-      <div className="relative z-10 py-24 bg-gradient-to-br from-blue-50 to-blue-200 dark:from-gray-950 dark:to-gray-800 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 text-center">
-          <h1 className="text-4xl md:text-5xl font-extrabold text-blue-800 dark:text-blue-300 mb-4">
-            About MedAdapt AI
-          </h1>
-          <p className="text-lg md:text-xl text-blue-800 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed animate-fade-in-up">
-            We are dedicated to revolutionizing clinical diagnostics with AI. MedAdapt AI is a state-of-the-art clinical decision support system designed to enhance accuracy, speed, and confidence in chest X-ray interpretation for medical professionals.
-          </p>
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
+      <section className="space-y-3 border-b border-[var(--border)] pb-8">
+        <StatusBadge tone="info">Research Prototype Overview</StatusBadge>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">About MedAdapt AI</h1>
+        <p className="max-w-3xl text-base leading-7 muted-copy">
+          MedAdapt AI is an adaptive clinical decision-support research prototype investigating trustworthy human-AI collaboration in chest radiograph review. It prioritizes scan-quality gating, uncertainty transparency, and verifiable evidence citations while keeping clinicians in full control.
+        </p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <Link href="/register" className="primary-action px-4 py-2 text-sm">
+            Get Started
+          </Link>
+          <Link href="/login" className="secondary-action px-4 py-2 text-sm">
+            Sign In
+          </Link>
         </div>
-      </div>
-      
-      {/* Our Mission */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 py-20">
-        <div className="flex flex-col md:flex-row items-center md:justify-between bg-white/70 dark:bg-gray-800/70 rounded-3xl shadow-2xl p-8 md:p-12 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <div className="md:w-1/2 mb-8 md:mb-0 md:pr-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4 text-blue-700 dark:text-blue-400">Our Mission</h2>
-            <p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 leading-relaxed">
-              Our core mission is to empower healthcare providers with cutting-edge technology. By leveraging advanced deep learning, we aim to augment the capabilities of radiologists and clinicians, enabling faster, more precise diagnoses that lead to better patient outcomes.
-            </p>
-          </div>
-          <div className="md:w-1/2 flex justify-center">
-            {/* You could replace this with an SVG or an illustrative image */}
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-48 w-48 text-blue-600 dark:text-blue-400 animate-pulse-slow" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm4.59-12.41L10 14.17l-2.59-2.58-1.42 1.41L10 17l8-8-1.41-1.41z"/>
-            </svg>
-          </div>
+      </section>
+
+      <section id="documentation" aria-labelledby="about-pillars-title" className="space-y-4">
+        <h2 id="about-pillars-title" className="text-xl font-semibold tracking-tight">
+          System Capabilities &amp; Safeguards
+        </h2>
+        <div className="grid gap-5 md:grid-cols-2">
+          {ARCHITECTURE_PILLARS.map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <div key={pillar.title} className="surface-card p-5">
+                <Icon className="h-5 w-5 text-[var(--brand)]" aria-hidden="true" />
+                <h3 className="mt-3 text-base font-semibold">{pillar.title}</h3>
+                <p className="mt-1.5 text-sm leading-6 muted-copy">{pillar.description}</p>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      {/* Key Features */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 py-20 bg-gray-100/50 dark:bg-gray-900/50 backdrop-blur-md">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-12 text-blue-900 dark:text-white">Key Features</h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <FeatureCard
-            icon={<Brain className="h-8 w-8 text-blue-600 dark:text-blue-400" />}
-            title="Advanced AI Diagnostics"
-            description="Our deep learning algorithms are trained on vast datasets to identify pathologies with high accuracy, serving as a powerful second opinion."
-          />
-          <FeatureCard
-            icon={<Layers className="h-8 w-8 text-blue-600 dark:text-blue-400" />}
-            title="Insightful Visualizations"
-            description="Generate intuitive heatmaps that visually highlight critical areas of concern, making complex findings easy to interpret at a glance."
-          />
-          <FeatureCard
-            icon={<FileCheck className="h-8 w-8 text-blue-600 dark:text-blue-400" />}
-            title="Actionable Guidance"
-            description="Receive tailored, evidence-based recommendations that guide you through potential next steps and treatment considerations."
-          />
-          <FeatureCard
-            icon={<Award className="h-8 w-8 text-blue-600 dark:text-blue-400" />}
-            title="Continuous Validation"
-            description="The system's performance is continuously monitored and validated against expert readings to ensure reliability and trust."
-          />
-        </div>
-      </div>
+      <section id="privacy" className="surface-card p-6 space-y-2">
+        <h2 className="text-base font-semibold">Privacy &amp; Data Handling</h2>
+        <p className="text-sm leading-6 muted-copy">
+          Uploaded images are sanitized locally (including pure-TypeScript stripping of DICOM group 0x0010 patient tags before browser-to-PNG conversion when uncompressed Explicit VR DICOM files are inspected). Server-side authentication uses HttpOnly cookies with CSRF protection, and access to case records is enforced by authenticated ownership and role policies.
+        </p>
+      </section>
 
-      {/* How It Works */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 py-20">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-12 text-blue-900 dark:text-white">How It Works</h2>
-        <div className="bg-white/70 dark:bg-gray-800/70 rounded-3xl shadow-xl p-8 md:p-12 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <div className="relative">
-            {/* Vertical Line */}
-            <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-400 to-purple-500 dark:from-blue-700 dark:to-purple-900 -translate-x-1/2 rounded-full transform-gpu animate-line-glow"></div>
-            
-            <div className="grid md:grid-cols-2 gap-12">
-              {/* Step 1 */}
-              <div className="flex flex-col items-center md:items-end text-center md:text-right">
-                <div className="w-12 h-12 flex items-center justify-center bg-blue-600 text-white rounded-full font-bold text-xl mb-4 shadow-lg ring-4 ring-blue-300 dark:ring-blue-700 animate-pulse-fast">1</div>
-                <h3 className="text-2xl font-semibold mb-2 text-gray-900 dark:text-white">Secure Upload</h3>
-                <p className="text-gray-600 dark:text-gray-400 max-w-md">Securely upload a chest X-ray image in a standard format through our compliant platform.</p>
-              </div>
-              <div className="hidden md:block"></div> {/* Spacer */}
-
-              {/* Step 2 */}
-              <div className="hidden md:block"></div> {/* Spacer */}
-              <div className="flex flex-col items-center md:items-start text-center md:text-left">
-                <div className="w-12 h-12 flex items-center justify-center bg-blue-600 text-white rounded-full font-bold text-xl mb-4 shadow-lg ring-4 ring-blue-300 dark:ring-blue-700 animate-pulse-fast">2</div>
-                <h3 className="text-2xl font-semibold mb-2 text-gray-900 dark:text-white">AI Analysis</h3>
-                <p className="text-gray-600 dark:text-gray-400 max-w-md">Our advanced algorithms process the image, rapidly identifying patterns and potential anomalies.</p>
-              </div>
-
-              {/* Step 3 */}
-              <div className="flex flex-col items-center md:items-end text-center md:text-right">
-                <div className="w-12 h-12 flex items-center justify-center bg-blue-600 text-white rounded-full font-bold text-xl mb-4 shadow-lg ring-4 ring-blue-300 dark:ring-blue-700 animate-pulse-fast">3</div>
-                <h3 className="text-2xl font-semibold mb-2 text-gray-900 dark:text-white">Insight Generation</h3>
-                <p className="text-gray-600 dark:text-gray-400 max-w-md">The system produces a comprehensive report with probability scores and visual aids to enhance your understanding.</p>
-              </div>
-              <div className="hidden md:block"></div> {/* Spacer */}
-
-              {/* Step 4 */}
-              <div className="hidden md:block"></div> {/* Spacer */}
-              <div className="flex flex-col items-center md:items-start text-center md:text-left">
-                <div className="w-12 h-12 flex items-center justify-center bg-blue-600 text-white rounded-full font-bold text-xl mb-4 shadow-lg ring-4 ring-blue-300 dark:ring-blue-700 animate-pulse-fast">4</div>
-                <h3 className="text-2xl font-semibold mb-2 text-gray-900 dark:text-white">Informed Decisions</h3>
-                <p className="text-gray-600 dark:text-gray-400 max-w-md">Use these insights to inform your expert judgment, leading to more confident and accurate clinical decisions.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* NEW & IMPROVED Disclaimer Section */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 py-16">
-        <div className="relative bg-gradient-to-r from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-900 rounded-3xl p-8 md:p-12 shadow-xl ring-4 ring-blue-300 dark:ring-blue-700 transition-all duration-300 animate-pulse-slow backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          
-          <div className="flex justify-center mb-6">
-            <ShieldAlert className="h-16 w-16 text-blue-600 dark:text-blue-400 drop-shadow-lg" strokeWidth={1.5} />
-          </div>
-
-          <h2 className="text-2xl md:text-3xl font-extrabold text-center mb-6 text-blue-900 dark:text-white">
-            Disclaimer & Important Notice
-          </h2>
-          <div className="text-center text-gray-800 dark:text-gray-200 space-y-4 font-medium max-w-4xl mx-auto leading-relaxed">
-            <p>
-              MedAdapt AI is designed solely as a **clinical decision support tool** and must **not** be considered a substitute for professional medical judgment, diagnosis, or treatment. The AI-generated insights and predictions require thorough review and interpretation by qualified healthcare professionals in conjunction with the patient's complete clinical history and other diagnostic findings.
+      <section id="limitations">
+        <ClinicalAlert tone="warn" title="Research Limitations & Regulatory Boundary">
+          <div className="space-y-1.5">
+            <p className="flex items-start gap-2">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                <strong>Not a Medical Device:</strong> MedAdapt AI is strictly a research and educational software prototype. It has not received FDA, CE, or CDSCO clinical clearance and must not be used for patient diagnosis, triage, or treatment.
+              </span>
             </p>
             <p>
-              This system is for informational and assistive purposes. Its application in actual patient care scenarios must strictly adhere to local regulations, ethical guidelines, and institutional policies. Over-reliance on this system for making medical decisions without expert human oversight is strongly discouraged.
+              The bundled classifier outputs uncalibrated screening scores and requires independent clinical interpretation and prospective institutional validation (Phase 5).
             </p>
           </div>
-        </div>
-      </div>
-      
+        </ClinicalAlert>
+      </section>
     </div>
   );
 }

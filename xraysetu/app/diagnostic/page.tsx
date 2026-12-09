@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getApiBaseUrl, isDemoMode as checkDemoMode } from '@/lib/config';
 
 interface Diagnostics {
   frontendUrl: string;
@@ -27,9 +28,9 @@ export default function DiagnosticPage() {
     // Get frontend URL
     const frontendUrl = typeof window !== 'undefined' ? window.location.origin : 'Unknown';
     
-    // Get API configuration
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    const isDemoMode = apiUrl.toLowerCase().includes('demo');
+    // Get API configuration with automatic loopback host alignment
+    const apiUrl = getApiBaseUrl();
+    const isDemoMode = checkDemoMode();
     
     setDiagnostics(prev => ({
       ...prev,
@@ -38,15 +39,12 @@ export default function DiagnosticPage() {
       isDemoMode
     }));
     
-    // Test backend accessibility
+    // Test backend accessibility via read-only health endpoint
     const testBackend = async () => {
       try {
-        const response = await fetch(`${apiUrl}/auth/login/`, {
-          method: 'OPTIONS',
-          headers: {
-            'Origin': frontendUrl,
-            'Access-Control-Request-Method': 'POST',
-          }
+        const response = await fetch(`${apiUrl}/health/`, {
+          method: 'GET',
+          cache: 'no-store',
         });
         
         setDiagnostics(prev => ({
@@ -63,20 +61,16 @@ export default function DiagnosticPage() {
       }
     };
     
-    // Test CORS
+    // Test CORS + credentialed CSRF cookie issuance cleanly
     const testCors = async () => {
       try {
-        const response = await fetch(`${apiUrl}/auth/login/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Origin': frontendUrl,
-          },
-          body: JSON.stringify({ test: true })
+        const response = await fetch(`${apiUrl}/auth/csrf/`, {
+          method: 'GET',
+          credentials: 'include',
+          cache: 'no-store',
         });
-        
-        // We expect a 400 or 401 error for a test request, but that means CORS is working
-        const corsWorking = response.status === 400 || response.status === 401 || response.status === 405;
+        const payload = response.ok ? await response.json().catch(() => null) : null;
+        const corsWorking = response.ok && Boolean(payload?.csrfToken);
         setDiagnostics(prev => ({
           ...prev,
           corsWorking,
@@ -143,7 +137,7 @@ export default function DiagnosticPage() {
             <ul className="mt-2 list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
               <li>Ensure both backend (port 8000) and frontend (port 3000) servers are running</li>
               <li>Check that NEXT_PUBLIC_API_URL in .env.local is set to http://localhost:8000</li>
-              <li>Verify that demo mode is disabled (NEXT_PUBLIC_API_URL should not contain "demo")</li>
+              <li>Verify that demo mode is disabled (NEXT_PUBLIC_API_URL should not contain &quot;demo&quot;)</li>
               <li>Check browser console for any JavaScript errors</li>
               <li>Check browser network tab for failed API requests</li>
               <li>If using a different port for frontend, ensure CORS is configured for that port</li>

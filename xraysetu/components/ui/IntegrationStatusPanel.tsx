@@ -66,8 +66,8 @@ export default function IntegrationStatusPanel() {
         <ShieldAlert className="mt-0.5 h-5 w-5 text-cyan-300" aria-hidden="true" />
         <div>
           <p className="eyebrow mb-2">Integration readiness</p>
-          <h2 id="integration-status-title" className="text-xl font-semibold text-slate-100">RAG and MCP status</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-300">This status reflects server configuration only. Configured does not mean clinically validated.</p>
+          <h2 id="integration-status-title" className="text-xl font-semibold text-slate-100">Optional external LLM &amp; MCP configuration</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-300">Reflects optional hosted provider environment settings (`RAG_ENABLED` / `MCP_ENABLED`). The local curated Knowledge Base RAG and restricted read-only MCP router remain available independently.</p>
         </div>
       </div>
 

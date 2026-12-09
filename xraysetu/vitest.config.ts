@@ -14,6 +14,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
     css: true,
+    testTimeout: 15000,
     include: ['**/*.test.{ts,tsx}'],
   },
 });

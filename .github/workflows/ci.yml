@@ -1,0 +1,100 @@
+name: MedAdapt AI CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    name: Backend Checks, Migrations, Tests & Security Scan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/core
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/core/requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pip-audit
+
+      - name: Python syntax compile check
+        run: python -m compileall -q auth_service core imaging_service knowledge_service research_eval
+
+      - name: Django system check, corpus seed & migration verification
+        env:
+          DJANGO_DEBUG: 'true'
+          DJANGO_SECRET_KEY: 'ci-only-secret-key-placeholder-at-least-32-chars'
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py migrate --noinput
+          python manage.py seed_knowledge_base
+
+      - name: Run Django test suite
+        env:
+          DJANGO_DEBUG: 'true'
+          DJANGO_SECRET_KEY: 'ci-only-secret-key-placeholder-at-least-32-chars'
+        run: python manage.py test
+
+      - name: Audit Python dependencies for known CVEs
+        run: pip-audit -r requirements.txt --progress-spinner off
+
+  frontend:
+    name: Frontend Lint, Typecheck, Tests & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: xraysetu
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: xraysetu/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest unit and component tests
+        run: npm test -- --run
+
+      - name: Build production bundle
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+        run: npm run build
+
+      - name: Audit npm high/critical vulnerabilities
+        run: npm audit --audit-level=high
+
+  secret-scan:
+    name: Secret & Hygiene Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

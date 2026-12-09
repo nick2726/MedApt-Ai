@@ -21,6 +21,7 @@ env/
 # Node and Next.js
 node_modules/
 .next/
+.next-dev/
 out/
 coverage/
 *.tsbuildinfo
@@ -41,15 +42,6 @@ Thumbs.db
 build/
 dist/
 
-# Obsolete local diagnostics kept out of the repository
+# Obsolete local scratch patterns kept out of GitHub pushes
 /test-frontend-config.js
 /test-login.js
-/backend/test.rest
-/xraysetu/app/test-api/
-/xraysetu/app/test-config/
-/xraysetu/app/test-login/
-/xraysetu/components/ui/temp/
-/xraysetu/deploy.sh
-/xraysetu/deploy.ps1
-/xraysetu/public/logo.png
-/xraysetu/public/logo2.png

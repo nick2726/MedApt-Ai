@@ -19,6 +19,7 @@ jest.setup.ts
 
 # next.js
 /.next/
+/.next-dev/
 /out/
 
 # production
@@ -34,8 +35,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (track examples only; keep secrets ignored)
 .env*
+!.env.example
+!.env.*.example
 
 # vercel
 .vercel

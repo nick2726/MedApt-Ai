@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-12-05T04:43:12.432169+00:00",
+  "modelMetadata": {
+    "model_id": "bundled-pneumonia-cnn-v1",
+    "model_name": "Bundled chest X-ray pneumonia classifier",
+    "architecture": "5-block Sequential CNN (Conv2D + BatchNorm + Dropout + MaxPool -> Dense 128 -> Sigmoid)",
+    "input_size": [
+      150,
+      150
+    ],
+    "input_channels": 1,
+    "preprocessing_version": "preproc-v2.0-gray150-unit",
+    "decision_threshold": 0.5,
+    "expected_sha256": "4008b9e8d1ab21c526db8da512a03ed3062118441544a793967ee0d906beaa61",
+    "training_provenance_status": "unknown_bundled_artifact",
+    "clinical_validation_status": "unvalidated_research_prototype",
+    "supported_conditions": [
+      "Pneumonia (binary screening signal only)"
+    ],
+    "limitations": [
+      "Trained at 150x150 grayscale resolution; fine pulmonary structures may be lost during downsampling.",
+      "Training dataset provenance, demographic distribution, and calibration evidence are unverified.",
+      "Does not detect COVID-19, tuberculosis, nodules, pneumothorax, effusion, or fractures.",
+      "Returned scores are uncalibrated raw sigmoid outputs, not clinical probabilities."
+    ],
+    "checksum": {
+      "verified": true,
+      "sha256": "4008b9e8d1ab21c526db8da512a03ed3062118441544a793967ee0d906beaa61",
+      "versionTag": "sha256:4008b9e8d1ab21c5",
+      "sizeBytes": 10056196
+    },
+    "isLoaded": true,
+    "loadLatencyMs": 1104.49
+  },
+  "sampleCount": 4,
+  "coldModelLoadMs": 23652.23,
+  "stageLatenciesMs": {
+    "qualityGuardianMean": 188.03,
+    "preprocessingMean": 16.78,
+    "warmInferenceMean": 63.02,
+    "mcDropoutUncertaintyMean": 286.78,
+    "explainabilityBundleMean": 2273.78,
+    "endToEndMean": 2828.38
+  },
+  "concurrentInference": {
+    "requests": 8,
+    "workers": 4,
+    "totalWallMs": 572.0,
+    "perRequestMeanMs": 278.62
+  },
+  "pythonTracedPeakMemoryMb": {
+    "afterModelLoad": 214.4,
+    "afterPipelineBenchmarks": 245.56
+  },
+  "sampleAssetObservations": [
+    {
+      "asset": "00000001_001.png",
+      "qualityState": "manual_review_required",
+      "rawScore": 0.002562,
+      "uncertaintyLevel": "low",
+      "predictiveEntropy": 0.002,
+      "xaiSanityPassed": true,
+      "xaiAgreementCosine": 0.8451
+    },
+    {
+      "asset": "00000001_002.png",
+      "qualityState": "technical_checks_passed",
+      "rawScore": 0.380186,
+      "uncertaintyLevel": "high",
+      "predictiveEntropy": 0.9902,
+      "xaiSanityPassed": true,
+      "xaiAgreementCosine": 0.6305
+    },
+    {
+      "asset": "00000002_000.png",
+      "qualityState": "manual_review_required",
+      "rawScore": 0.008233,
+      "uncertaintyLevel": "low",
+      "predictiveEntropy": 0.2018,
+      "xaiSanityPassed": true,
+      "xaiAgreementCosine": 0.8031
+    },
+    {
+      "asset": "00000003_000.png",
+      "qualityState": "technical_checks_passed",
+      "rawScore": 0.048252,
+      "uncertaintyLevel": "low",
+      "predictiveEntropy": 0.2195,
+      "xaiSanityPassed": true,
+      "xaiAgreementCosine": 0.493
+    }
+  ],
+  "notes": [
+    "Sample assets are unlabelled reference images; no clinical accuracy metric is claimed.",
+    "Measured on CPU TensorFlow runtime in local development environment."
+  ]
+}

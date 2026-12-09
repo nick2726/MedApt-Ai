@@ -100,7 +100,8 @@ def calculate(systolic_pressure: int, diastolic_pressure: int, temperature: floa
         )
     
     # Gender adjustment (men have higher risk)
-    if gender.upper() == 'MALE':
+    normalized_gender = gender.strip().upper() if isinstance(gender, str) else ''
+    if normalized_gender in {'MALE', 'M'}:
         for disease in conditions:
             gender_factor = 1.2  # Likelihood ratio for male
             posteriors[disease] = posteriors[disease] * gender_factor / (

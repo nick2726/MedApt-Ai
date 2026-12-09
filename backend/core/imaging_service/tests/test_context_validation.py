@@ -23,7 +23,13 @@ class AssistanceContextValidationTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual(context['clinicalSetting'], 'emergency')
         self.assertEqual(context['urgency'], 'stat')
-        self.assertEqual(context['assistanceMode'], 'quick')
+        self.assertEqual(context['assistanceMode'], 'focused_review')
+
+        legacy_ctx, legacy_err = parse_assistance_context({
+            'assistanceContext': json.dumps({'assistanceMode': 'quick'}),
+        })
+        self.assertIsNone(legacy_err)
+        self.assertEqual(legacy_ctx['assistanceMode'], 'quick')
 
     def test_invalid_json_is_rejected(self):
         context, error = parse_assistance_context({'assistanceContext': '{not-json'})

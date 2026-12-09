@@ -1,5 +1,6 @@
 import os
 import time
+from urllib.parse import urlencode
 import requests
 from typing import Optional
 
@@ -14,7 +15,7 @@ class DeepgramTranscriber:
     def __init__(self, model: Optional[str] = None):
         self.api_key = os.getenv('DEEPGRAM_API_KEY')
         self.model = model or os.getenv('DEEPGRAM_MODEL', 'nova-2')
-        self.endpoint = f'https://api.deepgram.com/v1/listen?model={self.model}&smart_format=true'
+        self.base_url = 'https://api.deepgram.com/v1/listen'
 
     def is_configured(self) -> bool:
         return bool(self.api_key)
@@ -29,6 +30,8 @@ class DeepgramTranscriber:
             return 'audio/mpeg'
         if name.endswith('.m4a'):
             return 'audio/mp4'
+        if name.endswith('.ogg'):
+            return 'audio/ogg'
         return 'application/octet-stream'
 
     def transcribe_file(self, file_name: str, file_bytes: bytes, language: Optional[str] = None) -> str:
@@ -40,9 +43,10 @@ class DeepgramTranscriber:
             'Content-Type': self._guess_mime(file_name)
         }
 
-        url = self.endpoint
+        query_params = {'model': self.model, 'smart_format': 'true'}
         if language:
-            url = url + f'&language={language}'
+            query_params['language'] = language
+        url = f'{self.base_url}?{urlencode(query_params)}'
 
         max_retries = 3
         backoff = 2

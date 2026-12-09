@@ -8,6 +8,7 @@ urlpatterns = [
     path('google/callback/', views.google_callback_view, name='google-callback'),
     path('refresh/', views.refresh_view, name='refresh'),
     path('csrf/', views.csrf_token_view, name='csrf'),
+    path('session/', views.session_view, name='session'),
     path('logout/', views.logout_view, name='logout'),
     path('profile/', views.profile_view, name='profile'),
 ]

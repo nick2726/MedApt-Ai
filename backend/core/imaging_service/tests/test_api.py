@@ -47,6 +47,29 @@ class AnalysisApiTests(TestCase):
         response = self.client.post('/auth/logout/', {}, format='json')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get('/auth/profile/').status_code, 401)
+        guest_session = self.client.get('/auth/session/')
+        self.assertEqual(guest_session.status_code, 200)
+        self.assertFalse(guest_session.data['authenticated'])
+        self.assertFalse(guest_session.data['hasRefreshSession'])
+        self.assertTrue(guest_session.data['csrfToken'])
+
+    def test_session_endpoint_reports_authenticated_user_and_csrf(self):
+        response = self.client.get('/auth/session/')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data['authenticated'])
+        self.assertEqual(response.data['user']['username'], 'clinician')
+        self.assertTrue(response.data['csrfToken'])
+
+    def test_invalid_access_cookie_does_not_block_session_csrf_or_login(self):
+        client = APIClient(enforce_csrf_checks=False)
+        client.cookies['xray_access'] = 'expired.or.invalid.jwt'
+        session_resp = client.get('/auth/session/')
+        self.assertEqual(session_resp.status_code, 200)
+        self.assertFalse(session_resp.data['authenticated'])
+        csrf_resp = client.get('/auth/csrf/')
+        self.assertEqual(csrf_resp.status_code, 200)
+        login_resp = client.post('/auth/login/', {'username': 'clinician', 'password': 'safe-test-password'}, format='json')
+        self.assertEqual(login_resp.status_code, 200)
 
     def test_csrf_is_required_for_login_when_enforced(self):
         csrf_client = APIClient(enforce_csrf_checks=True)

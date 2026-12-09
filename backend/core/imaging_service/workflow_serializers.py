@@ -10,7 +10,7 @@ User = get_user_model()
 class WorkflowActionSerializer(serializers.Serializer):
     action = serializers.ChoiceField(choices=('assign', 'review_notes'))
     assigned_to = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.all(),
+        queryset=User.objects.filter(is_active=True),
         required=False,
         allow_null=True,
     )

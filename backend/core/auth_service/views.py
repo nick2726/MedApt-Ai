@@ -1,3 +1,4 @@
+import logging
 import secrets
 from urllib.parse import urlencode
 
@@ -9,13 +10,17 @@ from django.middleware.csrf import get_token
 from django.shortcuts import redirect
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 
 from auth_service.authentication import CookieJWTAuthentication
 from .serializers import UserSerializer
+
+logger = logging.getLogger(__name__)
 
 GOOGLE_AUTHORIZATION_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth'
 GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
@@ -73,7 +78,7 @@ def _google_user_from_claims(claims):
         raise ValueError('Google did not provide a verified email address.')
 
     User = get_user_model()
-    user = User.objects.filter(email__iexact=email).first()
+    user = User.objects.filter(email__iexact=email).order_by('id').first()
     first_name = str(claims.get('given_name', '')).strip()
     last_name = str(claims.get('family_name', '')).strip()
 
@@ -98,6 +103,8 @@ def _google_user_from_claims(claims):
         user.set_unusable_password()
         user.save()
     else:
+        if not user.is_active:
+            raise PermissionError('Account is inactive.')
         changed = False
         if not user.is_verified:
             user.is_verified = True
@@ -123,6 +130,8 @@ def csrf_failure(request, reason=''):
 
 
 @api_view(['GET'])
+@authentication_classes([])
+@permission_classes([])
 def csrf_token_view(request):
     """Issue the CSRF cookie required before unsafe cross-origin requests."""
     response = JsonResponse({'csrfToken': get_token(request)})
@@ -131,6 +140,41 @@ def csrf_token_view(request):
 
 
 @api_view(['GET'])
+@authentication_classes([])
+@permission_classes([])
+def session_view(request):
+    """Report active HttpOnly cookie session state cleanly and issue a CSRF token."""
+    csrf_token = get_token(request)
+    has_refresh = bool(request.COOKIES.get(settings.REFRESH_TOKEN_COOKIE_NAME))
+    user = None
+    try:
+        auth_result = CookieJWTAuthentication().authenticate(request)
+        if auth_result is not None:
+            user = auth_result[0]
+    except (AuthenticationFailed, TokenError):
+        user = None
+
+    if user is not None:
+        response = Response({
+            'authenticated': True,
+            'hasRefreshSession': True,
+            'user': UserSerializer(user).data,
+            'csrfToken': csrf_token,
+        })
+    else:
+        response = Response({
+            'authenticated': False,
+            'hasRefreshSession': has_refresh,
+            'user': None,
+            'csrfToken': csrf_token,
+        })
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
+@api_view(['GET'])
+@authentication_classes([])
+@permission_classes([])
 def google_start_view(request):
     """Start Google OAuth without exposing tokens to the browser."""
     if not _google_is_configured():
@@ -160,6 +204,8 @@ def google_start_view(request):
 
 
 @api_view(['GET'])
+@authentication_classes([])
+@permission_classes([])
 def google_callback_view(request):
     """Exchange the Google authorization code and establish our cookie session."""
     if not _google_is_configured():
@@ -203,11 +249,17 @@ def google_callback_view(request):
         response = _set_auth_cookies(response, refresh)
         response.delete_cookie(GOOGLE_STATE_COOKIE, path='/auth/google/')
         return response
+    except PermissionError:
+        return _google_result('inactive')
     except (requests.RequestException, ValueError, KeyError, TypeError):
+        logger.warning('Google OAuth callback failed')
         return _google_result('error')
 
 
 @api_view(['POST'])
+@authentication_classes([])
+@permission_classes([])
+@throttle_classes([ScopedRateThrottle])
 @csrf_protect
 def signup_view(request):
     serializer = UserSerializer(data=request.data)
@@ -217,13 +269,22 @@ def signup_view(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+signup_view.cls.throttle_scope = 'auth_signup'
+
+
 @api_view(['POST'])
+@authentication_classes([])
+@permission_classes([])
+@throttle_classes([ScopedRateThrottle])
 @csrf_protect
 def login_view(request):
-    username = request.data.get('username')
-    password = request.data.get('password')
+    username = str(request.data.get('username') or '').strip()
+    password = request.data.get('password') or ''
+    if not username or not password:
+        return Response({'error': 'Username and password are required'}, status=status.HTTP_400_BAD_REQUEST)
     user = authenticate(request, username=username, password=password)
-    if user is None:
+    if user is None or not user.is_active:
+        logger.info('Failed login attempt')
         return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
     refresh = RefreshToken.for_user(user)
     response = Response({
@@ -234,7 +295,13 @@ def login_view(request):
     return _set_auth_cookies(response, refresh)
 
 
+login_view.cls.throttle_scope = 'auth_login'
+
+
 @api_view(['POST'])
+@authentication_classes([])
+@permission_classes([])
+@throttle_classes([ScopedRateThrottle])
 @csrf_protect
 def refresh_view(request):
     refresh_value = request.COOKIES.get(settings.REFRESH_TOKEN_COOKIE_NAME)
@@ -243,13 +310,16 @@ def refresh_view(request):
     try:
         old_refresh = RefreshToken(refresh_value)
         user_id = old_refresh.get('user_id')
-        user = get_user_model().objects.get(pk=user_id)
+        user = get_user_model().objects.get(pk=user_id, is_active=True)
         old_refresh.blacklist()
         refresh = RefreshToken.for_user(user)
         response = Response({'message': 'Session refreshed', 'authMode': 'httpOnly_cookie'})
         return _set_auth_cookies(response, refresh)
     except (TokenError, get_user_model().DoesNotExist):
         return _clear_auth_cookies(Response({'error': 'Invalid or expired refresh session'}, status=status.HTTP_401_UNAUTHORIZED))
+
+
+refresh_view.cls.throttle_scope = 'auth_refresh'
 
 
 @api_view(['POST'])

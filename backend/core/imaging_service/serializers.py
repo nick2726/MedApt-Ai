@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Analysis, AnalysisEvent, EvaluationCase, EvaluationDecision
+from .models import Analysis, AnalysisEvent, DisagreementRecord, EvaluationCase, EvaluationDecision
 
 
 class AnalysisEventSerializer(serializers.ModelSerializer):
@@ -69,7 +69,17 @@ class EvaluationDecisionSerializer(serializers.ModelSerializer):
 
 class ClinicianActionSerializer(serializers.Serializer):
     action = serializers.ChoiceField(
-        choices=('quality_override', 'question', 'accept', 'reject', 'correct', 'finalize')
+        choices=(
+            'quality_override',
+            'question',
+            'accept',
+            'reject',
+            'correct',
+            'finalize',
+            'start_review',
+            'request_additional_review',
+            'mark_reviewed',
+        )
     )
     reason = serializers.CharField(required=False, allow_blank=False, max_length=2000)
     corrected_finding = serializers.JSONField(required=False)
@@ -77,10 +87,24 @@ class ClinicianActionSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         action = attrs['action']
-        if action in ('quality_override', 'reject', 'correct', 'question') and not attrs.get('reason'):
+        if action in ('quality_override', 'reject', 'correct', 'question', 'request_additional_review') and not attrs.get('reason'):
             raise serializers.ValidationError({'reason': 'A reason is required for this action.'})
         if action == 'correct' and 'corrected_finding' not in attrs:
             raise serializers.ValidationError({'corrected_finding': 'A corrected finding is required.'})
         if action == 'finalize' and 'final_decision' not in attrs:
             raise serializers.ValidationError({'final_decision': 'A final clinical decision is required.'})
         return attrs
+
+
+class DisagreementRecordSerializer(serializers.ModelSerializer):
+    clinician_username = serializers.CharField(source='clinician.username', read_only=True)
+
+    class Meta:
+        model = DisagreementRecord
+        fields = (
+            'id', 'analysis', 'clinician_username', 'version',
+            'original_model_snapshot', 'clinician_assessment', 'clinician_observation',
+            'disagreement_reasons', 'supporting_evidence_ids', 'escalated_for_review',
+            'created_at',
+        )
+        read_only_fields = fields

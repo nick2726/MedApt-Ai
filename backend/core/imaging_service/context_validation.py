@@ -4,7 +4,7 @@ ASSISTANCE_CONTEXT_DEFAULTS = {
     'clinicalSetting': 'outpatient',
     'clinicalTask': 'diagnostic_review',
     'urgency': 'routine',
-    'assistanceMode': 'quick',
+    'assistanceMode': 'focused_review',
     'explanationDepth': 'standard',
     'evidenceLevel': 'summary',
 }
@@ -12,7 +12,15 @@ ASSISTANCE_CONTEXT_CHOICES = {
     'clinicalSetting': {'emergency', 'outpatient', 'inpatient', 'teaching', 'research', 'other'},
     'clinicalTask': {'triage', 'diagnostic_review', 'follow_up', 'teaching', 'second_opinion', 'other'},
     'urgency': {'routine', 'urgent', 'stat'},
-    'assistanceMode': {'quick', 'evidence', 'explain'},
+    'assistanceMode': {
+        'quick',
+        'evidence',
+        'explain',
+        'focused_review',
+        'detailed_review',
+        'teaching',
+        'specialist_review',
+    },
     'explanationDepth': {'brief', 'standard', 'detailed'},
     'evidenceLevel': {'summary', 'references', 'full'},
 }

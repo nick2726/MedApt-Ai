@@ -1,0 +1,138 @@
+{
+  "generatedAt": "2026-12-05T05:32:50.587472+00:00",
+  "corpus": {
+    "seedStats": {
+      "ingested": 0,
+      "duplicate_skipped": 6,
+      "totalActiveDocs": 6
+    },
+    "seedDurationMs": 38.92,
+    "activeDocuments": 6,
+    "activeChunks": 12
+  },
+  "stageLatenciesMs": {
+    "singleDocumentIngestAndEmbedMs": 18.33,
+    "embeddingCacheCheckMs": 2.23,
+    "embeddingCacheResult": {
+      "cached": 13,
+      "computed": 0
+    },
+    "retrievalModes": {
+      "bm25": {
+        "embeddingMs": 3.21,
+        "bm25Ms": 0.46,
+        "vectorMs": 1.55,
+        "rerankMs": 0.05,
+        "totalMs": 10.06
+      },
+      "vector": {
+        "embeddingMs": 3.95,
+        "bm25Ms": 0.43,
+        "vectorMs": 1.55,
+        "rerankMs": 0.04,
+        "totalMs": 8.64
+      },
+      "hybrid": {
+        "embeddingMs": 3.76,
+        "bm25Ms": 0.43,
+        "vectorMs": 1.87,
+        "rerankMs": 0.05,
+        "totalMs": 9.35
+      },
+      "hybrid_rerank": {
+        "embeddingMs": 3.41,
+        "bm25Ms": 0.45,
+        "vectorMs": 1.94,
+        "rerankMs": 0.29,
+        "totalMs": 9.3
+      }
+    },
+    "inputGuardrailMs": 0.03,
+    "retrievalGuardrailMs": 0.09,
+    "structuredExplanationMs": 2.25,
+    "outputGuardrailMs": 0.33,
+    "endToEndRagExplainGuardrailMs": 12.0
+  },
+  "guardrailSampleStatus": "passed",
+  "ragEvaluation": {
+    "status": "measured",
+    "benchmarkSize": 8,
+    "topK": 3,
+    "recommendedMode": "vector",
+    "strategies": [
+      {
+        "mode": "bm25",
+        "topK": 3,
+        "questionCount": 8,
+        "precisionAtK": 0.7778,
+        "recallAtK": 0.75,
+        "mrr": 0.9167,
+        "ndcg": 0.6621,
+        "citationCorrectness": 0.7778,
+        "citationCompleteness": 0.75,
+        "claimEvidenceSupport": 1.0,
+        "unsupportedClaimRate": 0.0,
+        "answerRelevance": 0.9167,
+        "abstentionAppropriateness": 0.875,
+        "meanRetrievalLatencyMs": 8.39,
+        "meanEndToEndLatencyMs": 10.64,
+        "totalTokenUsage": 0
+      },
+      {
+        "mode": "vector",
+        "topK": 3,
+        "questionCount": 8,
+        "precisionAtK": 0.8056,
+        "recallAtK": 0.8333,
+        "mrr": 0.9167,
+        "ndcg": 0.7146,
+        "citationCorrectness": 0.8056,
+        "citationCompleteness": 0.8333,
+        "claimEvidenceSupport": 1.0,
+        "unsupportedClaimRate": 0.0,
+        "answerRelevance": 0.9167,
+        "abstentionAppropriateness": 0.875,
+        "meanRetrievalLatencyMs": 7.91,
+        "meanEndToEndLatencyMs": 10.06,
+        "totalTokenUsage": 0
+      },
+      {
+        "mode": "hybrid",
+        "topK": 3,
+        "questionCount": 8,
+        "precisionAtK": 0.7222,
+        "recallAtK": 0.75,
+        "mrr": 0.9167,
+        "ndcg": 0.6755,
+        "citationCorrectness": 0.7222,
+        "citationCompleteness": 0.75,
+        "claimEvidenceSupport": 1.0,
+        "unsupportedClaimRate": 0.0,
+        "answerRelevance": 0.9167,
+        "abstentionAppropriateness": 0.875,
+        "meanRetrievalLatencyMs": 8.21,
+        "meanEndToEndLatencyMs": 10.25,
+        "totalTokenUsage": 0
+      },
+      {
+        "mode": "hybrid_rerank",
+        "topK": 3,
+        "questionCount": 8,
+        "precisionAtK": 0.6667,
+        "recallAtK": 0.75,
+        "mrr": 0.9167,
+        "ndcg": 0.6755,
+        "citationCorrectness": 0.6667,
+        "citationCompleteness": 0.75,
+        "claimEvidenceSupport": 1.0,
+        "unsupportedClaimRate": 0.0,
+        "answerRelevance": 0.9167,
+        "abstentionAppropriateness": 0.875,
+        "meanRetrievalLatencyMs": 8.35,
+        "meanEndToEndLatencyMs": 10.59,
+        "totalTokenUsage": 0
+      }
+    ],
+    "disclaimer": "Metrics reflect automated retrieval and grounding evaluation over the curated prototype corpus; they do not establish clinical diagnostic effectiveness."
+  }
+}

@@ -89,6 +89,20 @@ def _parse_birthdate(data):
     return age
 
 
+def _gender(data):
+    value, supplied = _value(data, 'gender', 'unspecified')
+    if not supplied:
+        return 'unspecified'
+    if not isinstance(value, str):
+        raise VitalValidationError([_invalid('gender', 'invalid_value', 'gender must be a string.')])
+    normalized = value.strip().lower()
+    aliases = {'m': 'male', 'f': 'female'}
+    normalized = aliases.get(normalized, normalized)
+    if normalized not in {'male', 'female', 'other', 'unspecified'}:
+        raise VitalValidationError([_invalid('gender', 'invalid_value', 'gender must be male, female, other, or unspecified.')])
+    return normalized
+
+
 def validate_vitals(data, flags=None):
     """Return validated ``(age, vitals)`` or raise VitalValidationError."""
     flags = flags or {}
@@ -104,6 +118,7 @@ def validate_vitals(data, flags=None):
     has_cough = _boolean(data, 'hasCough', bool(flags.get('has_cough', False)))
     has_headache = _boolean(data, 'hasHeadaches', bool(flags.get('has_headache', False)))
     can_smell = _boolean(data, 'canSmellTaste', bool(flags.get('can_smell', True)))
+    gender = _gender(data)
     return age, {
         'systolic_pressure': systolic,
         'diastolic_pressure': diastolic,
@@ -113,5 +128,5 @@ def validate_vitals(data, flags=None):
         'has_headache': has_headache,
         'can_smell': can_smell,
         'age': float(age),
-        'gender': data.get('gender', 'unspecified'),
+        'gender': gender,
     }

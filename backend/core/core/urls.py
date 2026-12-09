@@ -15,9 +15,9 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path,include
-from django.conf import settings
+from django.urls import path, include
 from django.http import JsonResponse
+from .health import health_view, ready_view
 
 def api_info(request):
     """API information endpoint"""
@@ -25,6 +25,8 @@ def api_info(request):
         'message': 'MedAdapt AI Analysis API',
         'version': '1.0.0',
         'endpoints': {
+            'health': '/health/',
+            'ready': '/ready/',
             'admin': '/admin/',
             'auth': {
                 'signup': '/auth/signup/',
@@ -32,10 +34,12 @@ def api_info(request):
                 'logout': '/auth/logout/',
                 'refresh': '/auth/refresh/',
                 'csrf': '/auth/csrf/',
+                'session': '/auth/session/',
                 'profile': '/auth/profile/'
             },
             'api': {
                 'upload_scan': '/api/upload-scan',
+                'multimodal_diagnosis': '/api/diagnosis/multimodal',
                 'review_queue': '/api/review-queue',
                 'review_workflow': '/api/review-queue/<analysis-id>/workflow',
                 'integration_status': '/api/integrations/status',
@@ -45,7 +49,11 @@ def api_info(request):
 
 urlpatterns = [
     path('', api_info, name='api_info'),
+    path('health/', health_view, name='health'),
+    path('ready/', ready_view, name='ready'),
     path('admin/', admin.site.urls),
-    path('auth/',include('auth_service.urls')),
-    path('api/',include('imaging_service.urls'))
+    path('auth/', include('auth_service.urls')),
+    path('api/', include('imaging_service.urls')),
+    path('api/knowledge/', include('knowledge_service.urls')),
+    path('api/research/', include('research_eval.urls')),
 ]

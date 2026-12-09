@@ -10,6 +10,7 @@ import argparse
 import csv
 import math
 import random
+import sys
 from collections import defaultdict
 from typing import Iterable
 
@@ -268,6 +269,11 @@ def evaluate_scores(rows, label_column='label', score_column='score', patient_co
     rows, patients, labels, scores = validate_patient_rows(rows, patient_column, label_column, score_column)
     if len(set(labels)) < 2:
         raise ValueError('At least one positive and one negative patient are required.')
+    if sys.platform == 'win32' and 'tensorflow' not in sys.modules:
+        try:
+            import tensorflow  # noqa: F401
+        except Exception:
+            pass
     try:
         from sklearn.metrics import (
             average_precision_score,
